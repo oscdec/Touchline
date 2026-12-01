@@ -2,7 +2,7 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** No. All four tabs and round 2 done; last updated 2026-12-01 00:26 EST.
+**In progress:** Yes, Round 3, step 3a (Board undo/redo/clear). Last updated 2026-12-01 06:40 EST (a Claude session is working; the 1:45 AM restart should stop if this is under 30 minutes old).
 
 ## Round 2 (asked 2026-12-01, just after midnight)
 Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Mental**; items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
@@ -15,6 +15,12 @@ Checklist (do in this order, ship each when its tests pass):
 - [x] 2e. Board (asked 00:13): make the pitch take up much more of the page, big enough for the kids to see; add a **Dribble** tool (live in touchline-v14)
 
 Data added: `drills.cats` (categories); `practices.season` ("fall-2026"), `practices.savedAs` (saved-practice id), `practices.from` (where it was loaded from); each block keeps a copy of its item's `cats` and `skills`; new collection `templates` (saved practices: name, length, theme, players, blocks, fromPractice); new collection `settings`, doc `main` ({season}: the current season, synced between devices).
+
+## Round 3 (asked 2026-12-01, 6:40 AM)
+Kyle: two classes of tags: the **Big 4** (Physical, Tactical, Technical, Mental) and a second, more specific class he creates as he goes; shown as two separate charts/sections in Insights. And the Board's Undo and Clear went missing (they were pushed below the pitch when it grew): bring them back as small undo/redo arrows, with a hidden gesture that clears the whole board.
+
+- [ ] 3a. Board: undo/redo arrows in the tool strip; press and hold Undo to clear the board; pitch size and Library link move to a Board Options sheet
+- [ ] 3b. Two classes of tags: Big 4 categories and Your Tags (start empty, made as you go; rename/delete in Manage Tags); Insights split into Big 4 and Your Tags views
 
 ## Ground rules from Kyle
 - **No content.** Do not add any drills, exercises, practice games, sample practices, sample notes or other example content. Build only the app pages; every tab starts empty with clear ways for Kyle to add his own.
