@@ -9,6 +9,7 @@ The app is named **Touchline Football** inside the app (title, header) and **Tou
 - `js/cloud.js` (module): Firebase Auth (Google) and Firestore with persistent offline cache. Exposes `window.Cloud`: `Cloud.ready` (resolves with `{user, db}` once the owner is signed in), `Cloud.col(name)`, `Cloud.ref(name, id)`. Firebase SDK is loaded from gstatic at a pinned version (13.4.0); to upgrade, change it in cloud.js and sw.js together.
 - `js/firebase-config.js`: Firebase web config and `OWNER_EMAIL`.
 - `firestore.rules`: reference copy of the live Firestore security rules.
+- `manifest-v4.webmanifest`: install metadata (name, colors, icons). Renamed with each icon change.
 - `sw.js`: offline cache. App files network-first; Firebase SDK cache-first. Firestore data is not handled by the service worker.
 - `img/crest.svg`: B2 Corner Flag crest with the lettering converted to shapes (no font needed). `icons/`: app icons exported from `icons/icon.svg` (Flag, Arcs & Rays, pole on the center line); current PNGs are the `-v3` files (with the option 2 rays).
 - `tests/`: Playwright browser tests for Claude (see tests/README.md); not loaded by the app. Run them before every release.
@@ -16,7 +17,7 @@ The app is named **Touchline Football** inside the app (title, header) and **Tou
 
 ## Rules
 - **Bump `VERSION` in `sw.js` on every release**, and add any new file to its `APP` list.
-- **Changing the app icon:** export new PNGs under new file names (next: `icons/icon-180-v4.png` etc.) and update index.html, manifest.webmanifest and sw.js. Same-name icons get reused from caches (GitHub Pages sends max-age=600) and the home screen keeps the old one. Then the owner removes the app from the home screen and adds it again.
+- **Changing the app icon:** export new PNGs under new file names (next: `icons/icon-180-v4.png` etc.) **and** rename the manifest (now `manifest-v4.webmanifest`; next `manifest-v5.webmanifest`), then update index.html, the manifest, sw.js and tests. Same-name files get reused from caches (GitHub Pages sends max-age=600): on Nov 30 the iPad picked up renamed icons but Android Chrome kept its saved manifest pointing at the old icon. Then the owner removes the app from the home screen and adds it again.
 - No build step and no frameworks. Plain HTML, CSS and JS so the files deploy as-is.
 - Relative paths only (the site lives under `/Touchline/`).
 - Synced data goes in Firestore under `coaches/{uid}/<collection>` via `Cloud.col`/`Cloud.ref`. Planned collections: `drills` (Library), `practices` (Plan), `notes`, `boards`, later `games`. Device-only preferences go in localStorage under `tl.` keys: `tl.tab` (last tab), `tl.lastActive` (for the splash), `tl.settings` ({splashHours}).

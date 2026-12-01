@@ -117,7 +117,7 @@ with sync_playwright() as p:
 
     # 10. Manifest.
     ctx, pg = new()
-    m = pg.goto(BASE + "manifest.webmanifest").json()
+    m = pg.goto(BASE + "manifest-v4.webmanifest").json()
     check("manifest names", m["short_name"] == "Touchline" and m["name"] == "Touchline Football")
     check("manifest has maskable icon", any(i.get("purpose") == "maskable" for i in m["icons"]))
     ctx.close()
