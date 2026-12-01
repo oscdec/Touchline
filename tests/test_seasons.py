@@ -38,7 +38,7 @@ with sync_playwright() as p:
     labels = pg.eval_on_selector_all("#seasonPick option", "e=>e.map(x=>x.textContent)")
     check("labels like Fall 26, and later years like Winter 29", "Fall 26" in labels and "Winter 29" in labels)
     check("helpers: labels and date guesses", pg.evaluate("""[TL.seasonLabel('summer-2027'),TL.seasonFromDate('2026-12-05'),TL.seasonFromDate('2027-07-01'),TL.seasonFromDate('2027-02-10')].join()""")
-          == "Summer 27,winter-2027,summer-2027,winter-2027")
+          == "Summer 27,fall-2026,summer-2027,winter-2027")
     pg.select_option("#seasonPick", "fall-2026"); pg.wait_for_timeout(200)
     check("current season saved (synced setting)", pg.evaluate("TL.byId('settings','main').season") == "fall-2026")
 

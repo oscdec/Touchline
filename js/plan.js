@@ -150,16 +150,17 @@
     paint();
   }
   /* Save the open practice to the Library as a saved practice (or update the one it was saved as). */
-  function saveToLibrary(){
-    flush();
-    const existing=cur.savedAs&&TL.byId("templates",cur.savedAs);
-    const name=h("input",{type:"text",class:"as-written",id:"saveName",value:existing?existing.name:(cur.theme||"Practice "+TL.dateLabel(cur.date)),autocomplete:"off",maxlength:120});
-    const p=cur;
+  function saveToLibrary(practice){
+    const p=practice&&practice.id&&!(cur&&cur.id===practice.id)?practice:cur;
+    if(p===cur)flush();
+    const existing=p.savedAs&&TL.byId("templates",p.savedAs);
+    const name=h("input",{type:"text",class:"as-written",id:"saveName",value:existing?existing.name:(p.theme||"Practice "+TL.dateLabel(p.date)),autocomplete:"off",maxlength:120});
     const write=(id,keep)=>{
       const t={...(keep||{}),id,name:name.value.trim()||TL.templateName(p),length:p.length||null,theme:p.theme||"",players:p.players||null,
         blocks:copyBlocks(p.blocks),fromPractice:p.id};
       TL.save("templates",t);s.close();
       if(cur&&cur.id===p.id){cur.savedAs=id;saveSoon();paintSaved()}
+      else TL.save("practices",{...p,savedAs:id});
       TL.toast("Saved to your Library.",{action:"Open",onAction:()=>{location.hash="library/saved/"+id}});
     };
     const s=TL.sheet({title:existing?"Update In Library":"Save To Library",cls:"save-sheet",body:h("div",{class:"form"},
@@ -170,6 +171,7 @@
         h("button",{type:"button",class:"primary",id:"saveConfirm",onclick:()=>write(existing?existing.id:TL.newId(),existing)},existing?"Update":"Save")]});
     setTimeout(()=>name.select(),50);
   }
+  TL.saveToLibrary=p=>saveToLibrary(p);
   let savedEl=null;
   function paintSaved(){
     if(!savedEl||!cur||curCol!=="practices")return;
@@ -178,7 +180,7 @@
     TL.fill(savedEl,
       t?h("p",{class:"saved-line as-written"},"In your Library as “"+TL.templateName(t)+"”. ",h("a",{class:"link-btn",href:"#library/saved/"+t.id},"Open")):
       done?h("div",{class:"save-banner",id:"saveBanner"},h("span",{text:"Practice done? Save the whole thing to your Library to use again."}),
-        h("button",{type:"button",class:"primary small",onclick:saveToLibrary},"Save To Library")):null);
+        h("button",{type:"button",class:"primary small",onclick:()=>saveToLibrary()},"Save To Library")):null);
   }
 
   /* ---- One practice (or saved practice) ---- */
@@ -327,7 +329,7 @@
       bar=h("div",{class:"editor-bar"},
         h("a",{class:"ghost btn-link",href:"#plan",id:"planBack",onclick:flush},icon(ICONS.back),"All Practices"),
         h("span",{class:"grow"}),
-        h("button",{type:"button",class:"ghost",id:"planSave","aria-label":"Save to Library",onclick:saveToLibrary},icon('<path d="M6 4h12v17l-6-4-6 4z"/>'),h("span",{class:"lbl",text:"Save To Library"})),
+        h("button",{type:"button",class:"ghost",id:"planSave","aria-label":"Save to Library",onclick:()=>saveToLibrary()},icon('<path d="M6 4h12v17l-6-4-6 4z"/>'),h("span",{class:"lbl",text:"Save To Library"})),
         h("button",{type:"button",class:"ghost",id:"planCopy","aria-label":"Copy as a new practice",onclick:copy},icon(ICONS.copy),h("span",{class:"lbl",text:"Copy"})),
         h("button",{type:"button",class:"ghost danger",id:"planDelete","aria-label":"Delete practice",onclick:del},icon(ICONS.trash),h("span",{class:"lbl",text:"Delete"})));
       titleEl=h("h3",{class:"editor-title",text:TL.dateLabel(p.date,{long:true})});

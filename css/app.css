@@ -292,7 +292,7 @@ select{max-width:100%}
 
 /* ===== Saved practices, loading ===== */
 .seg{display:flex;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:3px;gap:3px;margin:-4px 0 14px}
-.seg a,.seg button{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;min-height:42px;border-radius:9px;text-decoration:none;color:var(--soft);font-weight:700;font-size:15px;border:0;background:none;cursor:pointer;padding:4px 8px}
+.seg a,.seg button{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;border-radius:9px;text-decoration:none;color:var(--soft);font-weight:700;font-size:15px;border:0;background:none;cursor:pointer;padding:4px 8px}
 .seg [aria-current="page"],.seg [aria-pressed="true"]{background:var(--violet);color:var(--cream)}
 @media (prefers-color-scheme:dark){.seg [aria-current="page"],.seg [aria-pressed="true"]{background:var(--pink);color:var(--violet)}}
 .view.saved-mode #libAdd{display:none!important}
@@ -309,3 +309,42 @@ select{max-width:100%}
 .load-sec{display:grid;gap:8px}
 .load-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
 .load-name{flex:1 1 180px}
+
+/* ===== Calendar and practice summary ===== */
+.view-switch{margin:0;min-width:200px}
+.list-tools .chips{flex:1 1 auto}
+.calendar{display:grid;gap:8px;margin-top:6px}
+.cal-head{display:flex;align-items:center;gap:8px}
+.cal-title{font-size:22px;flex:1;text-align:center}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-dow span{text-align:center;font-size:12px;font-weight:700;color:var(--soft);letter-spacing:.04em}
+.cal-cell{position:relative;min-height:84px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:34px 3px 3px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.cal-cell.blank{background:transparent;border-color:transparent}
+.cal-cell.today{border:2px solid var(--coral)}
+/* the whole day is one big tap target; the practices inside are just labels */
+.cal-day{position:absolute;inset:0;width:100%;text-align:left;vertical-align:top;display:flex;align-items:flex-start;background:none;border:0;padding:6px 7px;font-weight:700;color:var(--soft);cursor:pointer;border-radius:9px;font-size:14px;z-index:1}
+.cal-cell.has .cal-day{color:var(--ink)}
+.cal-p{pointer-events:none;display:block;width:100%;text-align:left;border-radius:6px;padding:4px 6px;font-size:12px;font-weight:600;line-height:1.25;cursor:pointer;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1.5px solid var(--violet);min-height:26px}
+.cal-p.past{background:var(--violet);color:var(--cream)}
+.cal-p.up{background:transparent;color:var(--ink)}
+@media (prefers-color-scheme:dark){.cal-p{border-color:var(--pink)}.cal-p.past{background:var(--pink);color:var(--violet)}}
+@media (max-width:600px){.cal-cell{min-height:56px;padding:30px 4px 4px}.cal-p{font-size:0;padding:0;min-height:10px;height:10px;border-radius:5px}.cal-day{padding:5px}}
+.cal-sum{margin:4px 0}
+.pill-past{background:var(--line);color:var(--ink)}
+.sum{gap:12px}
+.sum-meta{margin:0;color:var(--soft);font-weight:600}
+.sum-theme{margin:0;font-size:18px}
+.sum-blocks{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sum-block{border:1px solid var(--line);border-left:4px solid var(--coral);border-radius:12px;padding:10px 12px;display:grid;gap:6px}
+.sum-top{display:flex;align-items:center;gap:8px}
+.sum-title{font-weight:700;flex:1;min-width:0;overflow-wrap:anywhere}
+.sum-min{font-weight:700;color:var(--soft)}
+.sum-notes{margin:0;white-space:pre-wrap}
+.sum-block .link-btn{justify-self:start;padding:6px 0}
+.mix{display:grid;gap:6px}
+.mix-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line)}
+.mix-bar i{display:block;height:100%}
+.mix-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--soft)}
+.mix-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.mix-physical{background:var(--c-physical)}.mix-technical{background:var(--c-technical)}.mix-tactical{background:var(--c-tactical)}.mix-mental{background:var(--c-mental)}.mix-none{background:var(--c-none)}

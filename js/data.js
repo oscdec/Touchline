@@ -176,11 +176,10 @@
   TL.seasonParts=k=>{const m=/^(winter|spring|summer|fall)-(\d{4})$/.exec(k||"");return m?{term:m[1],year:+m[2]}:null};
   TL.seasonLabel=k=>{const s=TL.seasonParts(k);return s?s.term[0].toUpperCase()+s.term.slice(1)+" "+String(s.year).slice(2):"No season"};
   TL.seasonOrder=k=>{const s=TL.seasonParts(k);return s?s.year*4+TERMS.indexOf(s.term):-1};
-  /* Best guess from a date, for practices saved before seasons existed: Dec–Feb winter (December counts toward
-     the next year's winter), Mar–May spring, Jun–Aug summer, Sep–Nov fall. */
+  /* Best guess from a date, for practices saved before seasons existed and before a current season is picked:
+     Jan–Mar winter, Apr–May spring, Jun–Aug summer, Sep–Dec fall (so Winter 29 is early 2029). */
   TL.seasonFromDate=d=>{if(!d)return null;const [y,m]=d.split("-").map(Number);
-    if(m===12)return TL.seasonKey("winter",y+1);
-    return TL.seasonKey(m<=2?"winter":m<=5?"spring":m<=8?"summer":"fall",y)};
+    return TL.seasonKey(m<=3?"winter":m<=5?"spring":m<=8?"summer":"fall",y)};
   TL.currentSeason=()=>TL.byId("settings","main")?.season||TL.seasonFromDate(TL.today());
   TL.setSeason=k=>{const cur=TL.byId("settings","main")||{id:"main"};TL.save("settings",{...cur,season:k})};
   TL.practiceSeason=p=>p.season||TL.seasonFromDate(p.date);
@@ -200,6 +199,13 @@
   /* The tags a block counts toward: its Library item's tags if the item still exists, else the copy kept in the block. */
   TL.blockTags=b=>{const d=b.drillId&&TL.byId("drills",b.drillId);
     return {cats:(d?d.cats:b.cats)||[],skills:(d?d.skills:b.skills)||[]}};
+
+  /* Minutes of a practice by category. A block with several categories shares its minutes evenly among them;
+     a block with none counts as "Not tagged". Returns {Physical, Technical, Tactical, Mental, none}. */
+  TL.catMinutes=p=>{const out={none:0};TL.CATS.forEach(c=>out[c]=0);
+    (p.blocks||[]).forEach(b=>{const m=b.minutes||0;if(!m)return;const cs=TL.blockTags(b).cats.filter(c=>TL.CATS.includes(c));
+      if(!cs.length)out.none+=m;else cs.forEach(c=>out[c]+=m/cs.length)});
+    return out};
 
   /* "Loading…" until the data has arrived; returns true while still waiting. */
   TL.waiting=(root,...cols)=>{
