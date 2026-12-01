@@ -28,8 +28,10 @@ with sync_playwright() as p:
     cats = pg.inner_text("#insCats")
     # Technical 10+15=25, Tactical 25, Physical 10, Not tagged 10 -> of 70
     check("category minutes shared evenly", "25 min · 36%" in cats and "10 min · 14%" in cats and "Not tagged" in cats)
+    pg.click(".i-view [data-view=tags]"); pg.wait_for_timeout(100)
     sk = pg.inner_text("#insSkills")
-    check("skills get full block minutes", "50 min · 71%" in sk and "Dribbling" in sk)
+    check("tags get full block minutes (Your Tags view)", "50 min · 71%" in sk and "Dribbling" in sk)
+    pg.click(".i-view [data-view=big4]"); pg.wait_for_timeout(100)
     used = pg.inner_text("#insUsed")
     check("most used counts practices", re.search(r"Test Drill A\s*2 practices · 50 min", used) is not None)
     check("stacked chart drawn", pg.locator("#insTimeChart svg .i-stack path").count() >= 3)

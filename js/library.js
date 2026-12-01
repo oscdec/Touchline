@@ -1,20 +1,21 @@
-/* Library tab: drills, exercises and games, tagged by type, skill, players and duration; search and filter.
+/* Library tab: drills, exercises and games; search and filter.
+   Two classes of tags: the Big 4 categories (Physical, Technical, Tactical, Mental: TL.CATS, fixed) and Your Tags,
+   more specific ones Kyle makes up as he goes (stored as `skills`; start empty; rename/delete in Manage Tags).
    Firestore coaches/{uid}/drills, one document per item:
-   {name, type: "Drill"|"Exercise"|"Game", cats: [Physical/Technical/Tactical/Mental, any number], skills: [..], playersMin, playersMax, minutes,
+   {name, type: "Drill"|"Exercise"|"Game", cats: [Big 4, any number], skills: [Your Tags], playersMin, playersMax, minutes,
     setup, points, equipment, link, createdAt, updatedAt}
    Boards attach themselves to an item (board.drillId), so this tab lists them but doesn't store them.
    Other tabs use TL.openDrill(id) to show an item and TL.drillMeta(item) for its one-line summary. */
 (()=>{
   const {h,icon,ICONS}=TL;
   const TYPES=["Drill","Exercise","Game"];
-  /* Starting skill tags (labels only, no drills); Kyle can add his own in the editor. */
-  const SKILLS=["Dribbling","Ball Mastery","Passing","Receiving","Shooting","Defending","Goalkeeping","Teamwork","Movement"];
   const LENGTHS=[["","Any Length"],["5","Up To 5 Min"],["10","Up To 10 Min"],["15","Up To 15 Min"],["20","Up To 20 Min"],["30","Up To 30 Min"]];
 
   const root=document.getElementById("libBody");
   const f={q:"",type:"",cat:"",skill:"",players:"",max:""};
 
-  const allSkills=()=>{const s=new Set(SKILLS);TL.data.drills.forEach(d=>(d.skills||[]).forEach(k=>s.add(k)));return [...s]};
+  const allSkills=()=>{const s=new Set();TL.data.drills.forEach(d=>(d.skills||[]).forEach(k=>s.add(k)));return [...s].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base"}))};
+  TL.allTags=allSkills;
   const usedSkills=()=>{const s=new Set();TL.data.drills.forEach(d=>(d.skills||[]).forEach(k=>s.add(k)));
     return [...s].sort((a,b)=>a.localeCompare(b))};
 
@@ -56,12 +57,12 @@
       root.replaceChildren(h("div",{class:"empty"},
         icon('<path d="M5 4h4v16H5zM11 4h4v16h-4z"/><path d="M17 5l3 .8-3.6 14.4-3-.8"/>'),
         h("h3",{text:"Your Library Is Empty"}),
-        h("p",{text:"Add the drills, exercises and games you run. Tag each one by type, skill, players and minutes so you can find it fast and drop it into a practice plan."}),
+        h("p",{text:"Add the drills, exercises and games you run. Tag each one with the Big 4 (physical, technical, tactical, mental) and your own tags, plus players and minutes, so you can find it fast and drop it into a practice plan."}),
         h("button",{type:"button",class:"primary",id:"libAddFirst",onclick:()=>TL.openDrill(null)},"Add Your First Drill")));
       return;
     }
     const hadFocus=document.activeElement?.id==="libSearch";
-    const search=h("input",{type:"search",id:"libSearch",placeholder:"Search names, skills, notes",value:f.q,autocomplete:"off",
+    const search=h("input",{type:"search",id:"libSearch",placeholder:"Search names, tags, notes",value:f.q,autocomplete:"off",
       "aria-label":"Search the Library",oninput:e=>{f.q=e.target.value;renderList()}});
     const typeChips=TL.chips([["","All"],...TYPES],{value:f.type,name:"Type",onChange:v=>{f.type=v;renderList()}});
     const sel=(id,label,opts,key)=>h("select",{id,"aria-label":label,onchange:e=>{f[key]=e.target.value;renderList()}},
@@ -72,8 +73,8 @@
       h("div",{class:"search"},icon(ICONS.search),search),
       typeChips.el,
       h("div",{class:"filter-row"},
-        sel("libCat","Category",[["","Any Category"],...TL.CATS.map(c=>[c,c])],"cat"),
-        sel("libSkill","Skill",[["","Any Skill"],...skills.map(s=>[s,s])],"skill"),
+        sel("libCat","Big 4",[["","Any Of The Big 4"],...TL.CATS.map(c=>[c,c])],"cat"),
+        sel("libSkill","Tag",[["","Any Tag"],...skills.map(s=>[s,s])],"skill"),
         sel("libPlayers","Players",[["","Any Number Of Players"],...Array.from({length:20},(_,i)=>[String(i+1),"Works For "+TL.plural(i+1,"Player")])],"players"),
         sel("libLength","Length",LENGTHS,"max")));
     root.replaceChildren(filters,h("p",{class:"count",id:"libCount"}),h("ul",{class:"cards",id:"libList"}));
@@ -87,6 +88,7 @@
     const count=document.getElementById("libCount");
     count.replaceChildren(filtered?`${shown.length} of ${all.length}`:TL.plural(all.length,"item"));
     if(filtered)count.append(h("button",{type:"button",class:"link-btn",id:"libClear",onclick:()=>{Object.keys(f).forEach(k=>f[k]="");render()}},"Clear Filters"));
+    if(allSkills().length)count.append(h("span",{class:"grow"}),h("button",{type:"button",class:"link-btn",id:"libTags",onclick:manageTags},"Manage Tags"));
     list.replaceChildren(...shown.map(card));
     if(!shown.length)list.append(h("li",{class:"none",text:"Nothing matches. Try fewer filters."}));
   }
@@ -98,10 +100,13 @@
     const name=h("input",{type:"text",value:d?.name||"",autocomplete:"off",maxlength:120,required:true,class:"as-written"});
     const type=TL.chips(TYPES,{value:d?.type||"Drill",name:"Type"});
     const cats=TL.chips(TL.CATS,{value:d?.cats||[],multi:true,name:"Categories"});
-    const skills=TL.chips(allSkills(),{value:d?.skills||[],multi:true,name:"Skills"});
-    const newSkill=h("input",{type:"text",placeholder:"Add a skill",autocomplete:"off",maxlength:40,class:"as-written","aria-label":"New skill"});
+    const tagHint=h("p",{class:"hint"});
+    const paintHint=()=>{tagHint.textContent=skills&&skills.el.children.length?"More specific tags you make up. Tap to add or remove; type a new one below.":"More specific tags you make up as you go. None yet: type one below and tap Add."};
+    const skills=TL.chips(allSkills(),{value:d?.skills||[],multi:true,name:"Your Tags",onChange:()=>paintHint()});
+    paintHint();
+    const newSkill=h("input",{type:"text",placeholder:"New tag",autocomplete:"off",maxlength:40,class:"as-written","aria-label":"New tag"});
     const addSkill=()=>{const v=newSkill.value.trim().replace(/\s+/g," ");if(!v)return;
-      const existing=allSkills().find(s=>s.toLowerCase()===v.toLowerCase());skills.add(existing||v);newSkill.value=""};
+      const existing=[...allSkills(),...skills.value()].find(s=>s.toLowerCase()===v.toLowerCase());skills.add(existing||v);newSkill.value=""};
     newSkill.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addSkill()}});
     const pMin=TL.stepper({value:d?.playersMin,min:1,max:40,step:1,label:"Fewest players"});
     const pMax=TL.stepper({value:d?.playersMax,min:1,max:40,step:1,label:"Most players"});
@@ -136,8 +141,9 @@
     const sheet=TL.sheet({title:d?"Edit Item":"Add To Library",wide:true,cls:"drill-sheet",body:h("div",{class:"form"},
       TL.field("Name",name),
       h("div",{class:"field"},h("span",{class:"label",text:"Type"}),type.el),
-      h("div",{class:"field"},h("span",{class:"label",text:"Categories"}),cats.el,h("p",{class:"hint",text:"Pick all that fit. Insights adds up practice time by these."})),
-      h("div",{class:"field"},h("span",{class:"label",text:"Skills"}),skills.el,
+      h("div",{class:"field"},h("span",{class:"label",text:"Big 4"}),cats.el,h("p",{class:"hint",text:"Pick all that fit. Insights adds up practice time by these."})),
+      h("div",{class:"field"},h("span",{class:"label",text:"Your Tags"}),skills.el,
+        tagHint,
         h("div",{class:"inline-add"},newSkill,h("button",{type:"button",class:"ghost",onclick:addSkill},"Add"))),
       h("div",{class:"field-row"},
         h("div",{class:"field"},h("span",{class:"label",text:"Players From"}),pMin.el),
@@ -152,6 +158,39 @@
     if(!d)setTimeout(()=>name.focus(),50);
     return sheet;
   };
+
+  /* Manage Tags: rename (or merge into another tag) and delete Your Tags everywhere they're used,
+     including the copies kept in practices and saved practices. */
+  function retag(from,to){
+    const fix=list=>{const has=(list||[]).includes(from);if(!has)return null;
+      const out=[];(list||[]).forEach(s=>{const v=s===from?to:s;if(v&&!out.includes(v))out.push(v)});return out};
+    TL.data.drills.forEach(d=>{const n=fix(d.skills);if(n)TL.save("drills",{...d,skills:n})});
+    ["practices","templates"].forEach(col=>TL.data[col].forEach(p=>{let changed=false;
+      const blocks=(p.blocks||[]).map(b=>{const n=fix(b.skills);if(n){changed=true;return {...b,skills:n}}return b});
+      if(changed)TL.save(col,{...p,blocks})}));
+  }
+  function manageTags(){
+    const list=h("ul",{class:"tag-list",id:"tagList"});
+    const paint=()=>{
+      const tags=allSkills();
+      TL.fill(list,tags.map(tag=>{
+        const n=TL.data.drills.filter(d=>(d.skills||[]).includes(tag)).length;
+        const input=h("input",{type:"text",class:"as-written",value:tag,"aria-label":"Rename "+tag,maxlength:40});
+        return h("li",{class:"tag-row"},input,h("span",{class:"hint",text:TL.plural(n,"item")}),
+          h("button",{type:"button",class:"ghost","data-act":"rename",onclick:()=>{
+            const v=input.value.trim().replace(/\s+/g," ");if(!v||v===tag)return;
+            const same=tags.find(s=>s!==tag&&s.toLowerCase()===v.toLowerCase());
+            retag(tag,same||v);TL.toast(same?`Merged “${tag}” into “${same}”.`:`Renamed to “${v}”.`);setTimeout(paint,150)}},"Rename"),
+          h("button",{type:"button",class:"icon-btn danger-icon","aria-label":"Delete tag "+tag,"data-act":"delete",onclick:()=>{
+            retag(tag,null);TL.toast(`Tag “${tag}” removed from ${TL.plural(n,"item")}.`);setTimeout(paint,150)}},icon(ICONS.trash)));
+      }));
+      if(!tags.length)list.append(h("li",{class:"none",text:"No tags yet."}));
+    };
+    const s=TL.sheet({title:"Manage Tags",cls:"tags-sheet",body:h("div",{class:"form"},
+      h("p",{class:"hint",text:"Renaming or deleting a tag changes it on every Library item and in past practices. Renaming to a tag that already exists merges the two."}),list),
+      actions:[h("span",{class:"grow"}),h("button",{type:"button",class:"primary",onclick:()=>s.close()},"Done")]});
+    paint();
+  }
 
   document.getElementById("libAdd").addEventListener("click",()=>TL.openDrill(null));
   document.addEventListener("tl:data",e=>{if(e.detail==="drills"||e.detail==="boards")render()});

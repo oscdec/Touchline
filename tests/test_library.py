@@ -9,9 +9,10 @@ def add(pg, name, type_="Drill", skills=(), new_skill=None, pmin=None, pmax=None
     sh = pg.locator("dialog.drill-sheet")
     sh.get_by_label("Name").fill(name)
     sh.locator(f".chips[aria-label=Type] .chip[data-v='{type_}']").click()
-    for s in skills: sh.locator(f".chips[aria-label=Skills] .chip[data-v='{s}']").click()
-    if new_skill:
-        sh.get_by_label("New skill").fill(new_skill); sh.get_by_role("button", name="Add", exact=True).click()
+    for s in list(skills) + ([new_skill] if new_skill else []):   # Your Tags: tap an existing one, or type a new one
+        chip = sh.locator(f".chips[aria-label='Your Tags'] .chip[data-v='{s}']")
+        if chip.count(): chip.click()
+        else: sh.get_by_label("New tag").fill(s); sh.get_by_role("button", name="Add", exact=True).click()
     if pmin: sh.get_by_label("Fewest players").fill(str(pmin))
     if pmax: sh.get_by_label("Most players").fill(str(pmax))
     if minutes: sh.get_by_label("Minutes").fill(str(minutes))
@@ -51,7 +52,7 @@ with sync_playwright() as p:
     d2 = pg.evaluate("TL.data.drills.find(d=>d.name==='Test Item B')")
     check("players range swapped when typed backwards", d2["playersMin"] == 4 and d2["playersMax"] == 10)
     check("sorted by name", titles(pg) == ["Test Item A", "Test Item B"])
-    check("count", pg.inner_text("#libCount").strip() == "2 items")
+    check("count", pg.inner_text("#libCount").strip().startswith("2 items"))
 
     # Search and filters.
     pg.fill("#libSearch", "alpha"); pg.wait_for_timeout(100)

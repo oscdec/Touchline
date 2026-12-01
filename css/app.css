@@ -276,8 +276,8 @@ select{max-width:100%}
 
 /* ===== Categories and seasons ===== */
 /* Category colors, checked with the dataviz palette validator (adjacent pairs, CVD, contrast) on the light and dark card surfaces. */
-:root{--c-physical:#26784A;--c-technical:#2A78D6;--c-tactical:#B0476F;--c-mental:#9A6500;--c-none:#B3AAC4}
-@media (prefers-color-scheme:dark){:root{--c-physical:#36A56B;--c-technical:#4A8BE0;--c-tactical:#CF6491;--c-mental:#C99327;--c-none:#6B5C8C}}
+:root{--c-physical:#26784A;--c-technical:#2A78D6;--c-tactical:#B0476F;--c-mental:#9A6500;--c-none:#B3AAC4;--c-tag:#5B3A86}
+@media (prefers-color-scheme:dark){:root{--c-physical:#36A56B;--c-technical:#4A8BE0;--c-tactical:#CF6491;--c-mental:#C99327;--c-none:#6B5C8C;--c-tag:#B79BE0}}
 /* category tags: text in the normal ink, a colored dot carries the category */
 .tag.cat{color:var(--ink);font-weight:600;display:inline-flex;align-items:center;gap:5px}
 .tag.cat::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c-none)}
@@ -429,3 +429,13 @@ body.board-big .tool:disabled{opacity:.45}
 #boardUndo.holding::after{width:100%;transition:width .8s linear}
 @media (min-width:900px) and (orientation:landscape){.board-stage .tool-gap{width:auto;height:2px;margin:0 4px}}
 @media (orientation:landscape){body.board-big .tool-gap{width:auto;height:2px;margin:0 4px}}
+/* Manage Tags */
+.tag-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:56vh;overflow:auto}
+.tag-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center}
+.tag-row .hint{margin:0;white-space:nowrap}
+.danger-icon{color:#B3261E;border-color:rgba(179,38,30,.35)}
+@media (prefers-color-scheme:dark){.danger-icon{color:#FF9A8F}}
+@media (max-width:520px){.tag-row{grid-template-columns:minmax(0,1fr) auto auto}.tag-row .hint{display:none}}
+.i-top{display:grid;gap:10px}
+.i-top .i-view{margin:0}
+#insTag{max-width:320px;font-weight:700}

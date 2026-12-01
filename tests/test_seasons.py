@@ -15,7 +15,7 @@ with sync_playwright() as p:
     sh.get_by_label("Name").fill("Test Cat Item")
     sh.locator(".chips[aria-label=Categories] .chip[data-v=Tactical]").click()
     sh.locator(".chips[aria-label=Categories] .chip[data-v=Technical]").click()
-    sh.locator(".chips[aria-label=Skills] .chip[data-v=Passing]").click()
+    sh.get_by_label("New tag").fill("Passing"); sh.get_by_role("button", name="Add", exact=True).click()
     sh.get_by_label("Minutes").fill("12")
     sh.locator("#drillSave").click(); pg.wait_for_timeout(200)
     d = pg.evaluate("TL.data.drills[0]")

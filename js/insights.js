@@ -1,15 +1,16 @@
 /* Insights tab (fifth tab), modeled on Resonant Golf's Insights: what the team has worked on, over a chosen time frame.
    Counts only practices whose date has come. Time frame (one row at the top, scoping everything below):
    a season (current by default, or any season in use), the last 4 weeks, 3 months, 12 months, or all time.
-   Cards: totals; time by category; category mix over time (stacked bars per week, or per month for long frames);
-   time by skill; most-used Library items. Category minutes are shared evenly by a block's categories (TL.catMinutes),
+   Two views, switched at the top like Resonant's Course/Practice: **Big 4** (time by category, category mix over time as
+   stacked bars per week or month) and **Your Tags** (time by tag, one tag over time, tags not used). Both show totals
+   and the most-used Library items. Category minutes are shared evenly by a block's categories (TL.catMinutes),
    so they add up to the practice time; a skill gets the full minutes of every block that has it.
    Charts are hand-built SVG with tap tooltips and a "Show numbers" table, like Resonant. The time frame is kept on the device (tl.insights). */
 (()=>{
   const {h,icon}=TL;
   const root=document.getElementById("insightsBody");
   const KEY="tl.insights";
-  let st={frame:"season",season:null};
+  let st={frame:"season",season:null,view:"big4",tag:null};
   try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||"{}"))}catch(e){}
   const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
   const FRAMES=[["season","Season"],["4w","4 Weeks"],["3m","3 Months"],["12m","12 Months"],["all","All Time"]];
@@ -61,12 +62,15 @@
   }
 
   /* Stacked bars over time, one bar per week or month, segments by category. */
-  function stacked(id,buckets){
-    const box=h("div",{class:"i-chart",id,role:"img","aria-label":"Minutes by category per "+(buckets.unit)});
+  /* series: [{key, label, color}]; each bucket has by[key] minutes */
+  const CAT_SERIES=()=>CATS().map(c=>({key:c,label:catName(c),color:catVar(c)}));
+  function stacked(id,buckets,series=CAT_SERIES(),what="by category"){
+    const box=h("div",{class:"i-chart",id,role:"img","aria-label":"Minutes "+what+" per "+buckets.unit});
     const draw=()=>{
       [...box.querySelectorAll("svg,.i-tip")].forEach(s=>s.remove());
       const W=Math.max(280,box.clientWidth||600),H=220,L=44,R=8,T=12,B=28,n=buckets.list.length;
-      const max=Math.max(30,...buckets.list.map(b=>b.total));
+      const tot=b=>series.reduce((s,x)=>s+(b.by[x.key]||0),0);
+      const max=Math.max(30,...buckets.list.map(tot));
       const step=max<=60?15:max<=180?30:max<=480?60:120,top=Math.ceil(max/step)*step;
       const Y=v=>T+(H-T-B)*(1-v/top),slot=(W-L-R)/n,bw=Math.max(4,Math.min(40,slot*.64)),X=i=>L+slot*i+slot/2;
       const svg=svgEl("svg",{width:W,height:H,viewBox:`0 0 ${W} ${H}`});
@@ -76,22 +80,24 @@
       buckets.list.forEach((b,i)=>{
         if((n-1-i)%every===0){const tx=svgEl("text",{x:X(i),y:H-8,class:"i-ax","text-anchor":"middle"});tx.textContent=b.short;svg.append(tx)}
         const g=svgEl("g",{class:"i-stack"});let y=Y(0);
-        const segs=CATS().map(c=>[c,b.by[c]||0]).filter(s=>s[1]>0);
-        segs.forEach(([c,v],j)=>{const hgt=Y(0)-Y(v),gap=j?2:0,hh=Math.max(1,hgt-gap),yy=y-hgt,x=X(i)-bw/2,last=j===segs.length-1,r=last?Math.min(4,hh):0;
-          g.append(svgEl("path",{d:`M${x} ${y-gap}V${yy+r}${r?`Q${x} ${yy} ${x+r} ${yy}`:""}H${x+bw-r}${r?`Q${x+bw} ${yy} ${x+bw} ${yy+r}`:""}V${y-gap}Z`,fill:catVar(c)}));y=yy});
+        const segs=series.map(x=>[x.color,b.by[x.key]||0]).filter(s=>s[1]>0);
+        segs.forEach(([col,v],j)=>{const hgt=Y(0)-Y(v),gap=j?2:0,hh=Math.max(1,hgt-gap),yy=y-hgt,x=X(i)-bw/2,last=j===segs.length-1,r=last?Math.min(4,hh):0;
+          g.append(svgEl("path",{d:`M${x} ${y-gap}V${yy+r}${r?`Q${x} ${yy} ${x+r} ${yy}`:""}H${x+bw-r}${r?`Q${x+bw} ${yy} ${x+bw} ${yy+r}`:""}V${y-gap}Z`,fill:col}));y=yy});
         g.append(svgEl("rect",{x:L+slot*i,y:T,width:slot,height:H-T-B,fill:"transparent",class:"i-hit","data-i":i}));
         svg.append(g);
       });
       box.prepend(svg);
       const tip=tipFor(box);
       const show=e=>{const r=svg.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.floor((e.clientX-r.left-L)/slot))),b=buckets.list[i];
-        tip.show([[b.long,null],...CATS().filter(c=>b.by[c]).map(c=>[catName(c),hm(b.by[c]),catVar(c)]),["Total",hm(b.total)]],X(i),svg.querySelectorAll(".i-stack")[i])};
+        tip.show([[b.long,null],...series.filter(x=>b.by[x.key]||series.length===1).map(x=>[x.label,hm(b.by[x.key]||0),x.color]),
+          ...(series.length>1?[["Total",hm(b.total)]]:[["Practice time",hm(b.total)]])],X(i),svg.querySelectorAll(".i-stack")[i])};
       svg.addEventListener("pointerdown",show);svg.addEventListener("pointermove",e=>{if(e.pointerType==="mouse")show(e)});
       svg.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse")tip.hide()});
     };
     box.__draw=draw;return box;
   }
-  function bucketize(list){
+  /* minutesOf(p) -> {key: minutes} for the series being charted (Big 4 by default) */
+  function bucketize(list,minutesOf=TL.catMinutes){
     const span=list.length?(new Date(list[list.length-1].date)-new Date(list[0].date))/864e5:0;
     const monthly=st.frame==="12m"||st.frame==="all"&&span>100||st.frame==="season"&&span>120;
     const keyOf=d=>{if(monthly)return d.slice(0,7);const x=new Date(d+"T12:00");x.setDate(x.getDate()-x.getDay());return iso(x)};  // weeks start Sunday
@@ -107,7 +113,7 @@
         long:monthly?cur.toLocaleDateString(undefined,{month:"long",year:"numeric"}):"Week of "+cur.toLocaleDateString(undefined,{month:"short",day:"numeric"})});
       if(monthly)cur.setMonth(cur.getMonth()+1);else cur.setDate(cur.getDate()+7);
     }
-    list.forEach(p=>{const b=map.get(keyOf(p.date));if(!b)return;const cm=TL.catMinutes(p);CATS().forEach(c=>{b.by[c]=(b.by[c]||0)+cm[c]});b.total+=TL.usedMinutes(p)});
+    list.forEach(p=>{const b=map.get(keyOf(p.date));if(!b)return;const cm=minutesOf(p);Object.keys(cm).forEach(c=>{b.by[c]=(b.by[c]||0)+cm[c]});b.total+=TL.usedMinutes(p)});
     return {unit:monthly?"month":"week",list:[...map.values()]};
   }
 
@@ -119,14 +125,17 @@
     const frames=TL.chips(FRAMES,{value:st.frame,name:"Time frame",onChange:v=>{st.frame=v;keep();render()}});
     const seasonSel=h("select",{id:"insSeason","aria-label":"Season",onchange:e=>{st.season=e.target.value===TL.currentSeason()?null:e.target.value;keep();render()}},
       seasons.map(s=>h("option",{value:s,selected:s===(st.season||TL.currentSeason()),text:TL.seasonLabel(s)+(s===TL.currentSeason()?" (current)":"")})));
-    const filters=h("div",{class:"i-filters",id:"insFilters"},frames.el,st.frame==="season"?seasonSel:null);
+    const filters=h("div",{class:"i-top"},
+      h("div",{class:"seg i-view",role:"group","aria-label":"Insights for"},[["big4","Big 4"],["tags","Your Tags"]].map(([k,l])=>
+        h("button",{type:"button","data-view":k,"aria-pressed":st.view===k?"true":"false",onclick:()=>{st.view=k;keep();render()}},l))),
+      h("div",{class:"i-filters",id:"insFilters"},frames.el,st.frame==="season"?seasonSel:null));
 
     const list=practicesInFrame();
     if(!list.length){
       TL.fill(root,filters,h("div",{class:"empty"},icon('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),h("h3",{text:"Nothing To Show Yet"}),
         h("p",{text:TL.data.practices.some(p=>p.date&&p.date<=TL.today())?
           `No practices held in ${frameLabel()}. Try another time frame.`:
-          "Once practices have happened, this shows what you've worked on: time by category (physical, technical, tactical, mental), by skill, over time, and your most-used drills. Tag your Library items to fill it in."})));
+          "Once practices have happened, this shows what you've worked on: time by the Big 4 (physical, technical, tactical, mental), by your own tags, over time, and your most-used drills. Tag your Library items to fill it in."})));
       return;
     }
     const total=list.reduce((s,p)=>s+TL.usedMinutes(p),0);
@@ -141,7 +150,7 @@
 
     /* by category */
     const catRows=CATS().filter(c=>c!=="none"||cm.none>0).map(c=>({label:catName(c),value:cm[c],color:catVar(c),note:pct(cm[c],total)+"%"}));
-    const catCard=h("section",{class:"panel i-card",id:"insCats"},h("h3",{text:"Time By Category"}),
+    const catCard=h("section",{class:"panel i-card",id:"insCats"},h("h3",{text:"Time By Big 4"}),
       h("p",{class:"hint",text:"Minutes in "+frameLabel()+". A block with several categories shares its minutes between them, so these add up to the total."}),
       hbars(catRows,{max:Math.max(...catRows.map(r=>r.value))}),
       cm.none>0?h("p",{class:"hint",text:`${pct(cm.none,total)}% isn't tagged: your own blocks, or Library items without a category.`}):null,
@@ -150,20 +159,36 @@
     /* over time */
     const buckets=bucketize(list);
     const chart=stacked("insTimeChart",buckets);
-    const timeCard=h("section",{class:"panel i-card",id:"insTime"},h("h3",{text:"Category Mix Over Time"}),
+    const timeCard=h("section",{class:"panel i-card",id:"insTime"},h("h3",{text:"Big 4 Over Time"}),
       h("p",{class:"hint",text:"Practice minutes per "+buckets.unit+", by category. Tap a bar for its numbers."}),
       legend(CATS().filter(c=>cm[c]>0)),chart,
       table([buckets.unit==="week"?"Week of":"Month",...CATS().filter(c=>cm[c]>0).map(catName),"Total"],
         buckets.list.filter(b=>b.total).slice().reverse().map(b=>[b.short,...CATS().filter(c=>cm[c]>0).map(c=>String(Math.round(b.by[c]||0))),String(Math.round(b.total))])));
 
-    /* skills */
-    const sk={};list.forEach(p=>(p.blocks||[]).forEach(b=>TL.blockTags(b).skills.forEach(s=>{sk[s]=(sk[s]||0)+(b.minutes||0)})));
-    const skRows=Object.entries(sk).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([s,v])=>({label:s,value:v,color:"var(--accent)",note:pct(v,total)+"%"}));
-    const skillCard=h("section",{class:"panel i-card",id:"insSkills"},h("h3",{text:"Time By Skill"}),
-      h("p",{class:"hint",text:"Minutes of blocks tagged with each skill (a block with two skills counts for both), as a share of all practice time."}),
-      skRows.length?hbars(skRows.slice(0,12)):empty("No skill tags on the blocks in this time frame yet. Add skills to your Library items."),
-      skRows.length>12?h("p",{class:"hint",text:`Top 12 of ${skRows.length} skills shown; all are in the numbers below.`}):null,
-      skRows.length?table(["Skill","Minutes","Share of time"],skRows.map(r=>[r.label,String(r.value),r.note])):null);
+    /* Your Tags */
+    const tagMin=p=>{const o={};(p.blocks||[]).forEach(b=>TL.blockTags(b).skills.forEach(s=>{o[s]=(o[s]||0)+(b.minutes||0)}));return o};
+    const sk={};list.forEach(p=>{const m=tagMin(p);Object.entries(m).forEach(([s,v])=>sk[s]=(sk[s]||0)+v)});
+    const skRows=Object.entries(sk).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([s,v])=>({label:s,value:v,color:"var(--c-tag)",note:pct(v,total)+"%"}));
+    const tagCard=h("section",{class:"panel i-card",id:"insSkills"},h("h3",{text:"Time By Tag"}),
+      h("p",{class:"hint",text:"Minutes of blocks with each of your tags in "+frameLabel()+", as a share of all practice time. A block with two tags counts for both, so these can add up to more than 100%."}),
+      skRows.length?hbars(skRows.slice(0,15)):empty("None of the blocks in this time frame have your tags yet. Add tags to your Library items."),
+      skRows.length>15?h("p",{class:"hint",text:`Top 15 of ${skRows.length} tags shown; all are in the numbers below.`}):null,
+      skRows.length?table(["Tag","Minutes","Share of time"],skRows.map(r=>[r.label,String(r.value),r.note])):null);
+    const unused=(TL.allTags?TL.allTags():[]).filter(s=>!sk[s]);
+    const unusedCard=unused.length?h("section",{class:"panel i-card",id:"insUnused"},h("h3",{text:"Not Worked On"}),
+      h("p",{class:"hint",text:"Tags in your Library that no practice used in "+frameLabel()+"."}),
+      h("div",{class:"tags"},unused.map(s=>h("span",{class:"tag as-written",text:s})))):null;
+    let tagChart=null,tagTime=null;
+    if(skRows.length){
+      if(!st.tag||!sk[st.tag])st.tag=skRows[0].label;
+      const tb=bucketize(list,p=>({t:tagMin(p)[st.tag]||0}));
+      tagChart=stacked("insTagChart",tb,[{key:"t",label:st.tag,color:"var(--c-tag)"}],"with this tag");
+      const pick=h("select",{id:"insTag","aria-label":"Tag",onchange:e=>{st.tag=e.target.value;keep();render()}},
+        skRows.map(r=>h("option",{value:r.label,text:r.label,selected:r.label===st.tag})));
+      tagTime=h("section",{class:"panel i-card",id:"insTagTime"},h("h3",{text:"A Tag Over Time"}),
+        h("p",{class:"hint",text:"Minutes per "+tb.unit+" with the tag you pick. Tap a bar for its numbers."}),pick,tagChart,
+        table([tb.unit==="week"?"Week of":"Month",st.tag,"All practice"],tb.list.filter(b=>b.total).slice().reverse().map(b=>[b.short,String(Math.round(b.by.t||0)),String(Math.round(b.total))])));
+    }
 
     /* most used */
     const use={};list.forEach(p=>{const seen=new Set();(p.blocks||[]).forEach(b=>{if(!b.drillId)return;
@@ -177,11 +202,11 @@
     hides.clear();
     TL.fill(root,filters,
       h("p",{class:"hint i-scope",id:"insScope",text:`${TL.plural(list.length,"practice")} in ${frameLabel()} (practices that have happened).`}),
-      tiles,catCard,timeCard,skillCard,usedCard);
-    chart.__draw();lastW=root.clientWidth;
+      tiles,...(st.view==="tags"?[tagCard,tagTime,unusedCard]:[catCard,timeCard]),usedCard);
+    (st.view==="tags"?tagChart:chart)?.__draw();lastW=root.clientWidth;
   }
   let lastW=0,rt=0;
-  addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(showing()&&root.clientWidth!==lastW){lastW=root.clientWidth;document.getElementById("insTimeChart")?.__draw?.()}},150)});
+  addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(()=>{if(showing()&&root.clientWidth!==lastW){lastW=root.clientWidth;document.querySelectorAll(".i-chart").forEach(c=>c.__draw?.())}},150)});
   addEventListener("hashchange",render);
   document.addEventListener("tl:data",e=>{if(showing()&&["practices","drills","settings"].includes(e.detail))render()});
   render();
