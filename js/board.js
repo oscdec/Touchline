@@ -1,0 +1,288 @@
+/* Board tab: a pitch from above for drawing runs and passes and placing players, the ball and cones.
+   #board lists boards; #board/<id> opens one to draw on.
+   Firestore coaches/{uid}/boards, one document per board:
+   {name, pitch: "full"|"half", drillId (Library item it goes with, or none),
+    items: [{id, k: "a"|"b"|"ball"|"cone", x, y, n (player number)}],
+    marks: [{id, k: "pass"|"run"|"draw", pts: [x1,y1,x2,y2,...]}], createdAt, updatedAt}
+   Coordinates are pitch units: the full pitch is 100 × 64 (goal to goal along x); the half pitch shows x 0–50.
+   On a phone held upright the full pitch is drawn standing up (same coordinates, turned 90°). */
+(()=>{
+  const {h,icon,ICONS}=TL;
+  const NS="http://www.w3.org/2000/svg";
+  const W=100,H=64,M=4;
+  const root=document.getElementById("boardBody"),addBtn=document.getElementById("boardAdd");
+  const head=document.querySelector('.view[data-tab="board"] .view-head');  // hidden while drawing, to give the pitch room
+  let cur=null,saveTimer=0,tool="move",team="a",sel=null,history=[],svg=null,world=null,layer=null,drag=null;
+
+  const TOOLS=[
+    ["move","Move",'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>'],
+    ["a","Coral",'<circle cx="12" cy="12" r="7" class="ti-a"/>'],
+    ["b","Cream",'<circle cx="12" cy="12" r="7" class="ti-b"/>'],
+    ["ball","Ball",'<circle cx="12" cy="12" r="6"/><path d="M12 8l3 2-1 4h-4l-1-4z"/>'],
+    ["cone","Cone",'<path d="M12 4l6 15H6z"/><path d="M4 19h16"/>'],
+    ["pass","Pass",'<path d="M4 18L19 6"/><path d="M13 6h6v6"/>'],
+    ["run","Run",'<path d="M4 18L19 6" stroke-dasharray="3 3"/><path d="M13 6h6v6"/>'],
+    ["draw","Draw",'<path d="M4 17c3-6 5 2 8-4s5-6 8-3"/>'],
+    ["erase","Erase",'<path d="M5 15l8-9 6 6-7 8H8z"/><path d="M9 20h11"/>'],
+  ];
+
+  const el=(tag,attrs={},...kids)=>{const e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))if(v!=null)e.setAttribute(k,v);kids.forEach(c=>c&&e.append(c));return e};
+  const r1=n=>Math.round(n*10)/10;
+  const upright=p=>p==="full"&&innerWidth<600&&innerHeight>innerWidth;
+
+  /* ---- Drawing (also used for the small pictures in the list) ---- */
+  function pitch(g,half){
+    const L={fill:"none",stroke:"rgba(255,255,255,.85)","stroke-width":.35};
+    const w=half?W/2:W;
+    for(let i=0;i<(half?5:10);i++)g.append(el("rect",{x:i*10,y:0,width:10,height:H,fill:i%2?"#3F8A52":"#45935A"}));
+    g.append(el("rect",{x:0,y:0,width:w,height:H,...L}));
+    const end=(x0,dir)=>{
+      g.append(el("rect",{x:dir>0?x0:x0-16,y:H/2-18,width:16,height:36,...L}));
+      g.append(el("rect",{x:dir>0?x0:x0-6,y:H/2-8,width:6,height:16,...L}));
+      g.append(el("circle",{cx:x0+dir*11,cy:H/2,r:.45,fill:"rgba(255,255,255,.85)"}));
+      g.append(el("path",{d:`M${x0+dir*16} ${H/2-7.5}A9 9 0 0 ${dir>0?1:0} ${x0+dir*16} ${H/2+7.5}`,...L}));
+      g.append(el("rect",{x:dir>0?x0-2:x0,y:H/2-3.6,width:2,height:7.2,fill:"rgba(255,255,255,.25)",stroke:"#fff","stroke-width":.35}));
+      [[0,0],[0,H]].forEach(([,y])=>g.append(el("path",{d:`M${x0} ${y?y-1.5:1.5}A1.5 1.5 0 0 ${(y?1:0)^(dir>0?0:1)} ${x0+dir*1.5} ${y}`,...L})));
+    };
+    end(0,1);
+    if(half){g.append(el("path",{d:`M${w} ${H/2-8}A8 8 0 0 0 ${w} ${H/2+8}`,...L}));g.append(el("circle",{cx:w,cy:H/2,r:.45,fill:"#fff"}))}
+    else{g.append(el("path",{d:`M${W/2} 0V${H}`,...L}));g.append(el("circle",{cx:W/2,cy:H/2,r:8,...L}));g.append(el("circle",{cx:W/2,cy:H/2,r:.45,fill:"#fff"}));end(W,-1)}
+  }
+  const COLORS={pass:"#FFFFFF",run:"#F7B6D2",draw:"#FFE27A"};
+  function defs(svgEl){
+    const d=el("defs");
+    for(const [k,c] of Object.entries(COLORS))
+      d.append(el("marker",{id:"ah-"+k,viewBox:"0 0 10 10",refX:7,refY:5,markerWidth:4,markerHeight:4,orient:"auto-start-reverse"},el("path",{d:"M0 0L10 5L0 10z",fill:c})));
+    svgEl.append(d);
+  }
+  function drawMarks(g,marks,{hit=false,selected=null}={}){
+    for(const m of marks){
+      const p=m.pts||[];if(p.length<4)continue;
+      let d="M"+p[0]+" "+p[1];for(let i=2;i<p.length;i+=2)d+="L"+p[i]+" "+p[i+1];
+      const grp=el("g",{"data-id":m.id,class:"mark"+(selected===m.id?" sel":"")});
+      if(hit)grp.append(el("path",{d,fill:"none",stroke:"transparent","stroke-width":4,"stroke-linecap":"round",class:"hit"}));
+      if(selected===m.id)grp.append(el("path",{d,fill:"none",stroke:"rgba(36,18,74,.55)","stroke-width":1.6,"stroke-linecap":"round","stroke-linejoin":"round"}));
+      grp.append(el("path",{d,fill:"none",stroke:COLORS[m.k]||"#fff","stroke-width":m.k==="draw"?.6:.55,"stroke-linecap":"round","stroke-linejoin":"round",
+        "stroke-dasharray":m.k==="run"?"1.6 1.2":null,"marker-end":m.k==="draw"?null:`url(#ah-${m.k})`}));
+      g.append(grp);
+    }
+  }
+  function drawItems(g,items,{hit=false,selected=null,turn=0}={}){
+    for(const it of items){
+      const grp=el("g",{"data-id":it.id,class:"item"+(selected===it.id?" sel":""),transform:`translate(${it.x} ${it.y})`});
+      if(hit)grp.append(el("circle",{r:4,fill:"transparent",class:"hit"}));
+      if(selected===it.id)grp.append(el("circle",{r:3.2,fill:"none",stroke:"#FFE27A","stroke-width":.5}));
+      if(it.k==="a"||it.k==="b"){
+        grp.append(el("circle",{r:2.3,fill:it.k==="a"?"#EF8A5F":"#FFF4EC",stroke:"#24124A","stroke-width":.35}));
+        if(it.n!=null){const t=el("text",{"text-anchor":"middle","dominant-baseline":"central","font-size":2.4,"font-weight":700,fill:"#24124A",
+          transform:turn?`rotate(${-turn})`:null,"font-family":"system-ui,sans-serif"});t.textContent=it.n;grp.append(t)}
+      }else if(it.k==="ball"){
+        grp.append(el("circle",{r:1.3,fill:"#fff",stroke:"#1b1b1b","stroke-width":.3}));
+        grp.append(el("circle",{r:.45,fill:"#1b1b1b"}));
+      }else if(it.k==="cone"){
+        grp.append(el("path",{d:"M0 -1.7L1.5 1.2H-1.5Z",fill:"#F5B83D",stroke:"#7A4A00","stroke-width":.2}));
+      }
+      g.append(grp);
+    }
+  }
+  /* Draw a whole board into an <svg>; returns the inner group that uses pitch coordinates. */
+  function render(svgEl,b,{hit=false,selected=null,thumb=false}={}){
+    const half=b.pitch==="half",w=half?W/2:W,turn=!thumb&&upright(b.pitch)?90:0;
+    svgEl.replaceChildren();defs(svgEl);
+    if(turn)svgEl.setAttribute("viewBox",`${-M} ${-M} ${H+2*M} ${w+2*M}`);
+    else svgEl.setAttribute("viewBox",`${-M} ${-M} ${w+2*M} ${H+2*M}`);
+    svgEl.append(el("rect",{x:-M,y:-M,width:"200",height:"200",fill:"#367848"}));
+    const g=el("g",{transform:turn?`translate(${H} 0) rotate(90)`:null});
+    svgEl.append(g);pitch(g,half);
+    const content=el("g",{class:"content"});g.append(content);
+    drawMarks(content,b.marks||[],{hit,selected});drawItems(content,b.items||[],{hit,selected,turn});
+    return {world:g,layer:content,turn};
+  }
+
+  /* ---- List ---- */
+  function bcard(b){
+    const pic=document.createElementNS(NS,"svg");pic.setAttribute("class","thumb");pic.setAttribute("aria-hidden","true");
+    render(pic,b,{thumb:true});
+    const d=b.drillId&&TL.byId("drills",b.drillId);
+    return h("li",{},h("button",{type:"button",class:"card board-card","data-id":b.id,onclick:()=>{location.hash="board/"+b.id}},
+      pic,h("span",{class:"card-title as-written",text:b.name||"Untitled board"}),
+      h("span",{class:"card-meta as-written"},[b.pitch==="half"?"Half pitch":"Full pitch",d?"Goes with "+d.name:null].filter(Boolean).join(" · "))));
+  }
+  function renderList(){
+    addBtn.hidden=true;head.hidden=false;
+    if(TL.waiting(root,"boards","drills"))return;
+    const all=TL.data.boards.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+    addBtn.hidden=!all.length;
+    if(!all.length){
+      TL.fill(root,h("div",{class:"empty"},icon(ICONS.board),h("h3",{text:"No Boards Yet"}),
+        h("p",{text:"A full or half pitch from above. Place players, the ball and cones, draw passes and runs, and attach a board to an item in your Library."}),
+        h("button",{type:"button",class:"primary",id:"boardAddFirst",onclick:()=>TL.openBoard(null)},"Draw Your First Board")));
+      return;
+    }
+    TL.fill(root,h("ul",{class:"cards boards",id:"boardList"},all.map(bcard)));
+  }
+
+  /* ---- One board ---- */
+  TL.openBoard=(id,{drillId}={})=>{
+    if(id){location.hash="board/"+id;return}
+    const d=drillId&&TL.byId("drills",drillId);
+    const b={id:TL.newId(),name:d?d.name:"",pitch:"full",drillId:drillId||null,items:[],marks:[],createdAt:Date.now()};
+    TL.save("boards",b);cur=JSON.parse(JSON.stringify(b));history=[];sel=null;tool="move";
+    location.hash="board/"+b.id;
+  };
+  function saveSoon(){clearTimeout(saveTimer);saveTimer=setTimeout(flush,500)}
+  function flush(){clearTimeout(saveTimer);saveTimer=0;if(cur)TL.save("boards",cur)}
+  addEventListener("pagehide",flush);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&saveTimer)flush()});
+
+  const snapshot=()=>JSON.stringify({pitch:cur.pitch,items:cur.items,marks:cur.marks});
+  function remember(){history.push(snapshot());if(history.length>60)history.shift();paintTools()}
+  function undo(){if(!history.length)return;Object.assign(cur,JSON.parse(history.pop()));sel=null;draw();paintTools();saveSoon()}
+  function changed(){draw();paintTools();saveSoon()}
+
+  function draw(){if(!svg||!cur)return;({world,layer}=render(svg,cur,{hit:true,selected:sel}));}
+  function pt(e){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(world.getScreenCTM().inverse());
+    const w=cur.pitch==="half"?W/2:W;return {x:r1(Math.max(-M+1,Math.min(w+M-1,p.x))),y:r1(Math.max(-M+1,Math.min(H+M-1,p.y)))}}
+  const hitId=e=>e.target.closest?.("[data-id]")?.dataset.id||null;
+  const nextNum=k=>{const used=new Set(cur.items.filter(i=>i.k===k).map(i=>i.n));let n=1;while(used.has(n))n++;return n};
+
+  function down(e){
+    if(!cur)return;
+    if(e.button>0)return;
+    e.preventDefault();svg.setPointerCapture(e.pointerId);
+    const p=pt(e),id=hitId(e);
+    if(tool==="move"){
+      const it=id&&cur.items.find(i=>i.id===id);
+      sel=id;
+      if(it)drag={kind:"item",it,dx:it.x-p.x,dy:it.y-p.y,moved:false};
+      draw();paintTools();return;
+    }
+    if(tool==="erase"){
+      if(!id)return;remember();
+      cur.items=cur.items.filter(i=>i.id!==id);cur.marks=cur.marks.filter(m=>m.id!==id);
+      drag={kind:"erase"};changed();return;
+    }
+    if(["a","b","ball","cone"].includes(tool)){
+      remember();
+      const it={id:TL.newId().slice(0,8),k:tool,x:p.x,y:p.y};
+      if(tool==="a"||tool==="b")it.n=nextNum(tool);
+      cur.items.push(it);sel=null;drag={kind:"item",it,dx:0,dy:0,moved:true,placed:true};changed();return;
+    }
+    /* pass, run, draw */
+    const m={id:TL.newId().slice(0,8),k:tool,pts:[p.x,p.y,p.x,p.y]};
+    drag={kind:"mark",m};cur.marks.push(m);draw();
+  }
+  function move(e){
+    if(!drag||!cur)return;
+    const p=pt(e);
+    if(drag.kind==="item"){
+      if(!drag.moved){remember();drag.moved=true}
+      drag.it.x=r1(p.x+drag.dx);drag.it.y=r1(p.y+drag.dy);
+      const g=layer.querySelector(`[data-id="${drag.it.id}"]`);if(g)g.setAttribute("transform",`translate(${drag.it.x} ${drag.it.y})`);
+    }else if(drag.kind==="mark"){
+      const a=drag.m.pts;
+      if(drag.m.k==="draw"){const lx=a[a.length-2],ly=a[a.length-1];
+        if(Math.hypot(p.x-lx,p.y-ly)>=.8&&a.length<600)a.push(p.x,p.y)}
+      else{a[2]=p.x;a[3]=p.y}
+      draw();
+    }else if(drag.kind==="erase"){
+      const id=hitId({target:document.elementFromPoint(e.clientX,e.clientY)});
+      if(id&&(cur.items.some(i=>i.id===id)||cur.marks.some(m=>m.id===id))){
+        remember();cur.items=cur.items.filter(i=>i.id!==id);cur.marks=cur.marks.filter(m=>m.id!==id);changed()}
+    }
+  }
+  function up(){
+    if(!drag||!cur){drag=null;return}
+    const d=drag;drag=null;
+    if(d.kind==="item"&&d.moved)changed();
+    if(d.kind==="mark"){
+      const a=d.m.pts,len=Math.hypot(a[a.length-2]-a[0],a[a.length-1]-a[1]);
+      if(d.m.k==="draw"?a.length<6:len<2){cur.marks=cur.marks.filter(m=>m!==d.m);draw();return}
+      if(d.m.k==="draw"&&a.length===4)a.splice(2,0,a[0],a[1]);
+      cur.marks=cur.marks.filter(m=>m!==d.m);remember();cur.marks.push(d.m);changed();
+    }
+  }
+
+  let toolBtns={},undoBtn=null,delSelBtn=null;
+  function paintTools(){
+    Object.entries(toolBtns).forEach(([k,b])=>b.setAttribute("aria-pressed",k===tool?"true":"false"));
+    if(undoBtn)undoBtn.disabled=!history.length;
+    if(delSelBtn)delSelBtn.hidden=!(tool==="move"&&sel&&(cur.items.some(i=>i.id===sel)||cur.marks.some(m=>m.id===sel)));
+    if(svg)svg.dataset.tool=tool;
+  }
+
+  function renderEditor(id){
+    addBtn.hidden=true;
+    if(TL.waiting(root,"boards","drills"))return;
+    if(!cur||cur.id!==id){
+      const b=TL.byId("boards",id);
+      if(!b){cur=null;TL.fill(root,h("div",{class:"empty"},h("h3",{text:"Board Not Found"}),h("p",{text:"It may have been deleted."}),
+        h("a",{class:"primary btn-link",href:"#board"},"All Boards")));return}
+      cur=JSON.parse(JSON.stringify(b));cur.items=cur.items||[];cur.marks=cur.marks||[];cur.pitch=cur.pitch||"full";history=[];sel=null;tool="move";
+    }
+    const b=cur;
+    const name=h("input",{type:"text",class:"as-written board-name",id:"boardName",value:b.name||"",placeholder:"Name this board","aria-label":"Board name",
+      autocomplete:"off",oninput:e=>{b.name=e.target.value;saveSoon()}});
+    const pitchChips=TL.chips([["full","Full Pitch"],["half","Half Pitch"]],{value:b.pitch,name:"Pitch",onChange:v=>{if(v===b.pitch)return;remember();b.pitch=v;sel=null;changed()}});
+    const drillSel=h("select",{id:"boardDrill","aria-label":"Goes with",onchange:e=>{b.drillId=e.target.value||null;saveSoon()}},
+      h("option",{value:"",text:"Nothing in the Library"}),
+      TL.data.drills.slice().sort(TL.byName).map(d=>h("option",{value:d.id,text:d.name,selected:d.id===b.drillId})));
+    if(b.drillId&&!TL.byId("drills",b.drillId))drillSel.append(h("option",{value:b.drillId,text:"Deleted Library item",selected:true}));
+    toolBtns={};
+    const tools=h("div",{class:"board-tools",role:"toolbar","aria-label":"Drawing tools"},TOOLS.map(([k,label,paths])=>
+      toolBtns[k]=h("button",{type:"button",class:"tool","data-tool":k,"aria-label":label==="Coral"||label==="Cream"?label+" player":label,
+        onclick:()=>{tool=k;sel=null;draw();paintTools()}},icon(paths),h("span",{text:label}))));
+    undoBtn=h("button",{type:"button",class:"ghost",id:"boardUndo",onclick:undo},"Undo");
+    delSelBtn=h("button",{type:"button",class:"ghost danger",id:"boardDelSel",hidden:true,onclick:()=>{
+      if(!sel)return;remember();cur.items=cur.items.filter(i=>i.id!==sel);cur.marks=cur.marks.filter(m=>m.id!==sel);sel=null;changed()}},"Remove Selected");
+    const clear=h("button",{type:"button",class:"ghost",id:"boardClear",onclick:()=>{
+      if(!cur.items.length&&!cur.marks.length)return;remember();cur.items=[];cur.marks=[];sel=null;changed();
+      TL.toast("Board cleared.",{action:"Undo",onAction:undo})}},"Clear");
+    svg=document.createElementNS(NS,"svg");svg.setAttribute("class","pitch");svg.setAttribute("id","boardSvg");
+    svg.setAttribute("role","img");svg.setAttribute("aria-label","Pitch");
+    svg.addEventListener("pointerdown",down);svg.addEventListener("pointermove",move);
+    svg.addEventListener("pointerup",up);svg.addEventListener("pointercancel",up);
+    const del=()=>{const gone=TL.byId("boards",cur.id)||cur;clearTimeout(saveTimer);saveTimer=0;cur=null;TL.remove("boards",gone,"Board");location.hash="board"};
+
+    head.hidden=true;
+    TL.fill(root,
+      h("div",{class:"editor-bar board-bar"},
+        h("a",{class:"ghost btn-link",href:"#board",id:"boardBack","aria-label":"All boards",onclick:flush},icon(ICONS.back),h("span",{class:"lbl",text:"All Boards"})),
+        name,
+        h("button",{type:"button",class:"ghost danger",id:"boardDelete","aria-label":"Delete board",onclick:del},icon(ICONS.trash),h("span",{class:"lbl",text:"Delete"}))),
+      tools,
+      h("div",{class:"pitch-wrap"},svg),
+      h("div",{class:"board-actions"},undoBtn,delSelBtn,clear,h("span",{class:"grow"}),pitchChips.el),
+      h("div",{class:"field board-drill"},h("label",{class:"label",for:"boardDrill",text:"Goes With"}),drillSel,
+        h("p",{class:"hint",text:"Pick a Library item and this board shows up when you open that item."})));
+    draw();paintTools();
+  }
+
+  function renderTab(){
+    const [tab,id]=location.hash.slice(1).split("/");
+    if(tab!=="board"){leave();return}
+    if(id){renderEditor(id);return}
+    leave();
+    svg=null;renderList();
+  }
+  /* Leaving a board: save it, or drop it if nothing was ever put on it. */
+  function leave(){
+    if(!cur)return;
+    const blank=!cur.name&&!cur.drillId&&!cur.items.length&&!cur.marks.length;
+    if(blank){clearTimeout(saveTimer);saveTimer=0;if(window.Cloud&&Cloud.user)Cloud.del("boards",cur.id)}else flush();
+    cur=null;
+  }
+  addBtn.addEventListener("click",()=>TL.openBoard(null));
+  window.addEventListener("hashchange",renderTab);
+  let lastUpright=null;
+  addEventListener("resize",()=>{if(!cur||!svg)return;const u=upright(cur.pitch);if(u!==lastUpright){lastUpright=u;draw()}});
+  document.addEventListener("tl:data",e=>{
+    const [tab,id]=location.hash.slice(1).split("/");
+    if(tab!=="board")return;
+    if(!id){if(e.detail==="boards"||e.detail==="drills")renderList();return}
+    /* deleted on the other device */
+    if(e.detail==="boards"&&cur&&!TL.byId("boards",id)&&!saveTimer&&Date.now()-(cur.createdAt||0)>3000){cur=null;renderEditor(id);return}
+    if(!cur)renderEditor(id);
+  });
+  renderTab();
+})();

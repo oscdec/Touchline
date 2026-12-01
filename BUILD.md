@@ -2,7 +2,7 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** Yes, Notes done and live; building Board (tab 4 of 4). Last updated 2026-11-30 23:17 EST (a Claude session is working; the 1:45 AM restart should stop if this is under 30 minutes old).
+**In progress:** Yes, Board done and live; final checks. Last updated 2026-11-30 23:22 EST (a Claude session is working; the 1:45 AM restart should stop if this is under 30 minutes old).
 
 ## Ground rules from Kyle
 - **No content.** Do not add any drills, exercises, practice games, sample practices, sample notes or other example content. Build only the app pages; every tab starts empty with clear ways for Kyle to add his own.
@@ -13,7 +13,7 @@ Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, P
 - [x] Library (live in release touchline-v6, 2026-11-30)
 - [x] Plan (live in release touchline-v7, 2026-11-30)
 - [x] Notes (live in release touchline-v8, 2026-11-30)
-- [ ] Board
+- [x] Board (live in release touchline-v9, 2026-11-30)
 
 ## What each tab does (from the plan)
 1. **Library** (`js/library.js`, Firestore `coaches/{uid}/drills`): drills, exercises and games, tagged and searchable by type, skill, players and duration. Add, edit, delete; search and filter.
@@ -49,3 +49,14 @@ Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, P
 - Tap a note to edit its text, its practice or pinning; the pin button on each note toggles pinning. Delete has Undo. Saving a note emptied of text deletes it (with Undo).
 - **Beside the planner:** notes from the **last earlier practice that has notes**, all **pinned** notes, and **this practice's** notes, plus a box to add a note for this practice. "All Notes" jumps to the Notes tab.
 - Deleting a practice keeps its notes; they show under "Deleted practice".
+
+### Board
+- A board is a **green pitch** with white lines (not the app's violet), seen from above: **full pitch** (default) or **half pitch** (the left half, one goal). Markings are standard (boxes, circle, spots), not drawn to any 8U size.
+- On a phone held upright, the full pitch is drawn standing up so it's bigger; turned sideways, it lies flat.
+- Tools: **Move** (drag pieces; tap a piece or line to select it, then Remove Selected), **Coral** and **Cream** players (two teams, numbered 1, 2, 3… in the order placed), **Ball**, **Cone**, **Pass** (solid white arrow), **Run** (dashed pink arrow), **Draw** (freehand yellow line), **Erase** (tap or drag over things to remove them).
+- Undo (each step back), Clear (with Undo). Changes save as you go.
+- Each board has a name and an optional **Goes With** Library item. The Library item then shows its boards (with "New Board For This"), and Library cards count them.
+- The list shows boards newest-changed first, with a small picture of each.
+- A new board left with nothing on it (no name, link, pieces or lines) isn't kept.
+- Switching to half pitch hides anything placed on the right half; switching back shows it again.
+- On a phone the tool row scrolls sideways (Run, Draw and Erase are off to the right).

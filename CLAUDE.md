@@ -13,7 +13,9 @@ The app is named **Touchline Football** inside the app (title, header) and **Tou
 - `manifest-v4.webmanifest`: install metadata (name, colors, icons). Renamed with each icon change.
 - `sw.js`: offline cache. App files network-first; Firebase SDK cache-first. Firestore data is not handled by the service worker.
 - `img/crest.svg`: B2 Corner Flag crest with the lettering converted to shapes (no font needed). `icons/`: app icons exported from `icons/icon.svg` (Flag, Arcs & Rays, pole on the center line); current PNGs are the `-v3` files (with the option 2 rays).
-- `tests/`: Playwright browser tests for Claude (see tests/README.md); not loaded by the app. Run them before every release.
+- `tests/`: Playwright browser tests for Claude (see tests/README.md); not loaded by the app. Run them all before every release. Tab tests act as the signed-in owner through `tests/harness.py`.
+- `js/data.js` (classic script, after app.js): shared data and screen helpers for the tabs. `TL.data.<collection>` live lists (a `tl:data` event fires on each change), `TL.save`, `TL.remove` (delete with Undo), `TL.sheet`, `TL.toast`, `TL.chips`, `TL.stepper`, `TL.h`. cloud.js calls `TL.signedIn(Cloud)` to start the lists; writes are never awaited, so they work without signal.
+- Tabs (classic scripts, loaded after data.js): `js/library.js` (drills), `js/plan.js` (practices; `#plan/<id>` edits one), `js/notes.js` (notes, and the notes panel beside the planner), `js/board.js` (boards; `#board/<id>` edits one). Specs and the defaults chosen are in BUILD.md.
 - Add each new tab as its own `js/<tab>.js`.
 
 ## Rules

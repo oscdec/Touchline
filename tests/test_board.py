@@ -1,0 +1,142 @@
+"""Board tab tests (signed in through tests/harness.py). Run: PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 tests/test_board.py"""
+import sys, re
+from playwright.sync_api import sync_playwright
+from harness import open_app, go, check, finish, real_errors, wait_loaded, tap, SHOTS
+
+def at(pg, x, y):
+    """Screen position of pitch point (x, y)."""
+    return pg.evaluate(f"""(()=>{{const g=document.querySelector('#boardSvg > g');const m=g.getScreenCTM();
+        return [m.a*{x}+m.c*{y}+m.e, m.b*{x}+m.d*{y}+m.f]}})()""")
+def tool(pg, k): pg.click(f".tool[data-tool={k}]")
+def click_at(pg, x, y):
+    sx, sy = at(pg, x, y); pg.mouse.click(sx, sy); pg.wait_for_timeout(30)
+def drag(pg, pts):
+    sx, sy = at(pg, *pts[0]); pg.mouse.move(sx, sy); pg.mouse.down()
+    for p in pts[1:]:
+        x, y = at(pg, *p); pg.mouse.move(x, y, steps=4)
+    pg.mouse.up(); pg.wait_for_timeout(30)
+def cur(pg):
+    pg.wait_for_timeout(700)
+    return pg.evaluate("TL.data.boards.find(b=>location.hash.endsWith(b.id))")
+def n_items(pg, k=None):
+    return pg.evaluate(f"document.querySelectorAll('#boardSvg .item').length") if not k else None
+
+with sync_playwright() as p:
+    b = p.chromium.launch(); errors = []
+    ctx, pg = open_app(b, errors, "board", viewport={"width": 1180, "height": 820})
+    check("starts empty: no boards added by the app", pg.evaluate("TL.data.boards.length") == 0)
+    check("empty state offers Draw Your First Board", pg.is_visible("#boardAddFirst"))
+    pg.screenshot(path=str(SHOTS / "board-01-empty-ipad.png"))
+
+    pg.click("#boardAddFirst"); pg.wait_for_selector("#boardSvg")
+    check("opens the editor on a full pitch", re.match(r"#board/\w{20}$", pg.evaluate("location.hash")) is not None
+          and pg.get_attribute("#boardSvg", "viewBox") == "-4 -4 108 72")
+    check("starts on Move", pg.get_attribute(".tool[data-tool=move]", "aria-pressed") == "true")
+
+    tool(pg, "a"); click_at(pg, 20, 20); click_at(pg, 20, 40)
+    tool(pg, "b"); click_at(pg, 70, 30)
+    tool(pg, "ball"); click_at(pg, 50, 32)
+    tool(pg, "cone"); click_at(pg, 80, 10)
+    s = cur(pg)
+    items = s["items"]
+    check("placed 5 items", len(items) == 5)
+    a = [i for i in items if i["k"] == "a"]
+    check("coral players numbered 1 and 2", sorted(i["n"] for i in a) == [1, 2])
+    check("placed where tapped", abs(a[0]["x"] - 20) < 1 and abs(a[0]["y"] - 20) < 1)
+
+    tool(pg, "pass"); drag(pg, [(20, 20), (35, 15), (50, 12)])
+    tool(pg, "run"); drag(pg, [(20, 40), (40, 45), (60, 50)])
+    tool(pg, "draw"); drag(pg, [(60, 10), (65, 15), (70, 12), (75, 20)])
+    tool(pg, "pass"); drag(pg, [(10, 10), (10.5, 10.5)])   # too short: dropped
+    s = cur(pg)
+    check("pass, run and freehand saved; tiny line dropped", [m["k"] for m in s["marks"]] == ["pass", "run", "draw"])
+    check("pass is a straight arrow", len(s["marks"][0]["pts"]) == 4 and abs(s["marks"][0]["pts"][2] - 50) < 1)
+    check("freehand keeps its points", len(s["marks"][2]["pts"]) > 6)
+
+    tool(pg, "move"); drag(pg, [(20, 20), (40, 30), (60, 40)])
+    s = cur(pg)
+    p1 = next(i for i in s["items"] if i["k"] == "a" and i["n"] == 1)
+    check("drag moves a player", abs(p1["x"] - 60) < 1 and abs(p1["y"] - 40) < 1)
+
+    click_at(pg, 40, 45)    # on the run line
+    check("tap a line selects it", pg.is_visible("#boardDelSel"))
+    pg.click("#boardDelSel")
+    check("remove selected", pg.evaluate("document.querySelectorAll('#boardSvg .mark').length") == 2)
+
+    tool(pg, "erase"); click_at(pg, 50, 32)
+    check("erase the ball", pg.evaluate("document.querySelectorAll('#boardSvg .item').length") == 4)
+    pg.click("#boardUndo")
+    check("undo brings it back", pg.evaluate("document.querySelectorAll('#boardSvg .item').length") == 5)
+
+    pg.fill("#boardName", "test board one")
+    pg.evaluate("TL.save('drills',{name:'Test Drill For Board',type:'Drill',minutes:10})"); pg.wait_for_timeout(200)
+    # The Goes With list was drawn before the item existed; reopen the board to see it.
+    pg.click("#boardBack"); pg.wait_for_selector("#boardList"); pg.click("#boardList .card"); pg.wait_for_selector("#boardSvg")
+    drill_id = pg.evaluate("TL.data.drills[0].id")
+    pg.select_option("#boardDrill", drill_id)
+    pg.screenshot(path=str(SHOTS / "board-02-editor-ipad.png"))
+
+    pg.click(".chips[aria-label=Pitch] .chip[data-v=half]")
+    check("half pitch", pg.get_attribute("#boardSvg", "viewBox") == "-4 -4 58 72")
+    pg.screenshot(path=str(SHOTS / "board-03-half-ipad.png"))
+    s = cur(pg)
+    check("saved name, pitch, drill", s["name"] == "test board one" and s["pitch"] == "half" and s["drillId"] == drill_id)
+    pg.click("#boardUndo")
+    check("undo switches back to full", pg.get_attribute("#boardSvg", "viewBox") == "-4 -4 108 72")
+
+    pg.click("#boardBack"); pg.wait_for_selector("#boardList")
+    check("list card with picture and Goes With", pg.locator("#boardList .card svg.thumb").count() == 1
+          and "Goes with Test Drill For Board" in pg.inner_text("#boardList"))
+    pg.screenshot(path=str(SHOTS / "board-04-list-ipad.png"))
+
+    # A blank board you leave straight away isn't kept.
+    pg.click("#boardAdd"); pg.wait_for_selector("#boardSvg"); pg.click("#boardBack"); pg.wait_for_timeout(300)
+    check("blank board not kept", pg.evaluate("TL.data.boards.length") == 1)
+
+    # From the Library: the item shows its board and can start a new one.
+    go(pg, "library")
+    check("Library card counts boards", "1 board" in pg.inner_text("#libList"))
+    pg.click("#libList .card")
+    check("Library item lists its board", "test board one" in pg.inner_text("dialog.drill-sheet"))
+    pg.click("dialog.drill-sheet >> text=New Board For This"); pg.wait_for_selector("#boardSvg")
+    check("new board from a Library item is linked and named", pg.input_value("#boardDrill") == drill_id
+          and pg.input_value("#boardName") == "Test Drill For Board")
+    tool(pg, "cone"); click_at(pg, 10, 10)
+    pg.click("#boardBack"); pg.wait_for_selector("#boardList")
+    check("two boards", pg.locator("#boardList .card").count() == 2)
+
+    # Delete with Undo; kept after reopening.
+    pg.click("#boardList .card >> nth=0"); pg.wait_for_selector("#boardSvg")
+    pg.click("#boardDelete"); pg.wait_for_timeout(200)
+    check("delete", pg.locator("#boardList .card").count() == 1)
+    pg.click(".toast-btn"); pg.wait_for_timeout(200)
+    check("undo delete", pg.locator("#boardList .card").count() == 2)
+    pg.reload(); wait_loaded(pg); pg.wait_for_selector("#boardList")
+    check("kept after reopening", pg.locator("#boardList .card").count() == 2)
+    ctx.close()
+
+    # Phone upright, dark: the full pitch stands up, and taps still land in the right place.
+    ctx, pg = open_app(b, errors, "board", viewport={"width": 390, "height": 844}, color_scheme="dark", is_mobile=True, has_touch=True)
+    pg.click("#boardAddFirst"); pg.wait_for_selector("#boardSvg")
+    check("phone: full pitch drawn upright", pg.get_attribute("#boardSvg", "viewBox") == "-4 -4 72 108")
+    tool(pg, "a"); click_at(pg, 15, 10)
+    tool(pg, "pass"); drag(pg, [(15, 10), (40, 30)])
+    s = cur(pg)
+    check("phone: tap lands at the right pitch point", abs(s["items"][0]["x"] - 15) < 1 and abs(s["items"][0]["y"] - 10) < 1)
+    check("phone: arrow drawn", len(s["marks"]) == 1)
+    box = pg.evaluate("(()=>{const r=document.getElementById('boardSvg').getBoundingClientRect();return [r.top,r.bottom]})()")
+    check("phone: pitch fits on screen with the tools", box[1] < 844)
+    check("phone: no sideways scroll", pg.evaluate("document.documentElement.scrollWidth<=innerWidth"))
+    small = pg.evaluate("""[...document.querySelectorAll('#boardBody button, #boardBody input, #boardBody select, #boardBody a')]
+        .filter(e=>e.offsetParent).filter(e=>e.getBoundingClientRect().height<43.5).map(e=>e.outerHTML.slice(0,70))""")
+    check("phone: touch targets at least 44 px" + (f" ({small[:3]})" if small else ""), not small)
+    pg.screenshot(path=str(SHOTS / "board-05-phone-dark.png"))
+    pg.set_viewport_size({"width": 844, "height": 390}); pg.wait_for_timeout(200)
+    check("phone sideways: pitch lies flat again", pg.get_attribute("#boardSvg", "viewBox") == "-4 -4 108 72")
+    ctx.close()
+
+    b.close()
+    real = real_errors(errors)
+    check("no script errors" + ("" if not real else ": " + " | ".join(real[:3])), not real)
+
+sys.exit(finish())

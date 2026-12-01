@@ -10,7 +10,7 @@ A practice-planning app for my 8U team, installed to the home screen on an iPad 
 - **Board:** a pitch from above for drawing runs and passes and placing players.
 - **Notes:** quick notes tied to each practice.
 
-The tabs are being built in the order Library, Plan, Notes, Board; `BUILD.md` shows which are done.
+All four tabs are built; `BUILD.md` lists the defaults chosen for each, to change as needed.
 
 ## Data
 Sign-in is with Google. Data is stored in Firebase (Firestore) and is readable and writable only by the owner's Google account; the Firebase settings in `js/firebase-config.js` are public identifiers, not secrets.

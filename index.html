@@ -62,13 +62,8 @@
   </main>
   <main class="view" data-tab="board" hidden>
     <div class="wrap">
-      <h2>Board</h2>
-      <div class="empty">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16"/><circle cx="12" cy="12" r="3"/></svg>
-        <h3>Draw It Out</h3>
-        <p>A full or half pitch from above. Draw runs and passes, drag players and the ball, and save boards to go with your drills.</p>
-        <p class="soon">Coming soon</p>
-      </div>
+      <div class="view-head"><h2>Board</h2><button class="primary small" id="boardAdd" type="button" hidden>+ New Board</button></div>
+      <div id="boardBody"></div>
     </div>
   </main>
   <main class="view" data-tab="notes" hidden>
@@ -123,6 +118,7 @@
 <script src="js/library.js"></script>
 <script src="js/plan.js"></script>
 <script src="js/notes.js"></script>
+<script src="js/board.js"></script>
 <script type="module" src="js/cloud.js" onerror="window.TL&&TL.cloudFailed()"></script>
 </body>
 </html>
