@@ -1,7 +1,7 @@
 /* Plan → Calendar: a month view of practices (List | Calendar switch beside the season filter in Plan).
    Tap a practice to see what you did (TL.showPractice): its blocks, minutes, categories and notes,
    with Open In Plan, Load Into Plan and Save To Library. Tap an empty day to plan a practice on it.
-   The List/Calendar choice is kept on the device (localStorage tl.planView). */
+   The List/Calendar choice is kept on the device (localStorage tl.planView). The calendar shows every season. */
 (()=>{
   const {h,icon,ICONS}=TL;
   let view=localStorage.getItem("tl.planView")==="calendar"?"calendar":"list";

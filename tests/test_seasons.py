@@ -59,7 +59,8 @@ with sync_playwright() as p:
 
     # The list shows the current season; All Seasons shows everything.
     pg.click("#planBack"); pg.wait_for_timeout(150)
-    check("practice from another season hidden from this season's list", "No practices in Winter 26" in pg.inner_text("#planBody"))
+    check("a coming-up practice from another season still shows, tagged with its season",
+          pg.locator("#planUpcoming .practice-card").count() == 1 and "Spring 27" in pg.inner_text("#planUpcoming"))
     pg.click(".list-tools .chip[data-v=all]")
     check("All Seasons shows it, with its season", pg.locator("#planBody .practice-card").count() == 1 and "Spring 27" in pg.inner_text("#planBody"))
     pg.select_option("#seasonPick", "spring-2027"); pg.wait_for_timeout(200)

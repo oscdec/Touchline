@@ -521,3 +521,6 @@ body.running{overflow:hidden}
 .is-locked .plan-main button:disabled{opacity:.35}
 .is-locked .add-row{display:none}
 .locked-note{display:inline-flex;align-items:center;gap:4px;margin:0}
+.resume-banner{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:var(--card);border:1.5px solid var(--coral);border-radius:14px;padding:10px 14px;margin:0 0 12px;font-weight:600}
+.resume-banner span{flex:1 1 220px}
+.more-seasons{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:10px 0}

@@ -52,28 +52,30 @@
         h("span",{class:"pills"},p.locked?h("span",{class:"pill pill-lock",title:"Locked"},icon(LOCK),"Locked"):null,
           p.date===TL.today()?h("span",{class:"pill",text:"Today"}):null)),
       p.theme?h("div",{class:"as-written theme",text:p.theme}):null,
-      h("div",{class:"card-meta"},allSeasons?h("span",{class:"season-tag",text:TL.seasonLabel(TL.practiceSeason(p))}):null,h("span",{class:over?"over":"",text:summary(p)})),
+      h("div",{class:"card-meta"},allSeasons||TL.practiceSeason(p)!==TL.currentSeason()?h("span",{class:"season-tag",text:TL.seasonLabel(TL.practiceSeason(p))}):null,h("span",{class:over?"over":"",text:summary(p)})),
       p.length?h("div",{class:"bar small"},h("i",{style:`width:${Math.min(100,u/p.length*100)}%`,class:over?"over":""})):null));
   }
+  /* The list never hides a practice you still need: everything from today on is always shown (whatever its season,
+     tagged when it isn't the current one); the season switch only narrows Past. The calendar shows every season.
+     A practice edited in the last 3 days that isn't otherwise in view gets a "Pick up where you left off" bar. */
   function renderList(){
     addBtn.hidden=true;
-    if(TL.waiting(planRoot,"practices"))return;
+    if(TL.waiting(planRoot,"practices","settings"))return;
     const every=TL.sortedPractices(),today=TL.today(),season=TL.currentSeason();
-    const all=allSeasons?every:every.filter(p=>TL.practiceSeason(p)===season);
+    const up=every.filter(p=>(p.date||"")>=today).reverse();
+    const pastAll=every.filter(p=>(p.date||"")<today);
+    const past=allSeasons?pastAll:pastAll.filter(p=>TL.practiceSeason(p)===season);
+    const hiddenPast=pastAll.length-past.length;
     addBtn.hidden=!every.length;
+    const cal=TL.planCalendarShown&&TL.planCalendarShown();
     const filterRow=every.length?h("div",{class:"list-tools"},
-      TL.chips([["season",TL.seasonLabel(season)],["all","All Seasons"]],{value:allSeasons?"all":"season",name:"Show",onChange:v=>{allSeasons=v==="all";renderList()}}).el,
+      cal?null:TL.chips([["season",TL.seasonLabel(season)],["all","All Seasons"]],{value:allSeasons?"all":"season",name:"Show",onChange:v=>{allSeasons=v==="all";renderList()}}).el,
       TL.planViewSwitch?TL.planViewSwitch():null):null;
     const live=every.find(p=>p.run&&(p.run.status==="running"||p.run.status==="paused"));
     const liveBar=live?h("div",{class:"live-banner",id:"liveBanner"},h("span",{class:"as-written",text:(live.run.status==="paused"?"Paused: ":"Practice running: ")+TL.practiceLabel(live)}),
       h("button",{type:"button",class:"primary small",onclick:()=>TL.runPractice(live)},"Open Timer")):null;
-    if(TL.planCalendarShown&&TL.planCalendarShown()){TL.fill(planRoot,liveBar,filterRow,TL.planCalendar(all));return}
-    if(every.length&&!all.length){
-      TL.fill(planRoot,filterRow,h("p",{class:"none",text:`No practices in ${TL.seasonLabel(season)} yet.`}),
-        h("button",{type:"button",class:"primary",id:"planAddSeason",onclick:newPractice},"Plan A Practice"));
-      return;
-    }
-    if(!all.length){
+    if(cal){TL.fill(planRoot,liveBar,filterRow,TL.planCalendar(every));return}
+    if(!every.length){
       TL.fill(planRoot,h("div",{class:"empty"},
         icon('<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h4M8 17h7"/>'),
         h("h3",{text:"No Practices Yet"}),
@@ -81,10 +83,20 @@
         h("button",{type:"button",class:"primary",id:"planAddFirst",onclick:newPractice},"Plan A Practice")));
       return;
     }
-    const up=all.filter(p=>(p.date||"")>=today).reverse(),past=all.filter(p=>(p.date||"")<today);
-    TL.fill(planRoot,liveBar,filterRow,
+    const shown=new Set([...up,...past].map(p=>p.id));
+    const recent=every.filter(p=>!shown.has(p.id)&&p.updatedAt&&Date.now()-p.updatedAt<3*864e5).sort((a,b)=>b.updatedAt-a.updatedAt)[0];
+    const resume=recent?h("div",{class:"resume-banner",id:"resumeBanner"},
+      h("span",{class:"as-written",text:"Pick up where you left off: "+TL.practiceLabel(recent)+" ("+TL.seasonLabel(TL.practiceSeason(recent))+")"}),
+      h("button",{type:"button",class:"primary small",onclick:()=>{location.hash="plan/"+recent.id}},"Open")):null;
+    const more=hiddenPast?h("p",{class:"hint more-seasons",id:"planMoreSeasons"},
+      `${TL.plural(hiddenPast,"earlier practice")} in other seasons. `,
+      h("button",{type:"button",class:"link-btn",onclick:()=>{allSeasons=true;renderList()}},"Show All Seasons")):null;
+    TL.fill(planRoot,liveBar,resume,filterRow,
       up.length?h("section",{},h("h3",{class:"section-title",text:"Coming Up"}),h("ul",{class:"cards one-col",id:"planUpcoming"},up.map(pcard))):null,
-      past.length?h("section",{},h("h3",{class:"section-title",text:"Past"}),h("ul",{class:"cards one-col",id:"planPast"},past.map(pcard))):null);
+      past.length?h("section",{},h("h3",{class:"section-title",text:"Past"}),h("ul",{class:"cards one-col",id:"planPast"},past.map(pcard))):null,
+      !up.length&&!past.length?h("p",{class:"none",text:`Nothing coming up, and no past practices in ${TL.seasonLabel(season)}.`}):null,
+      more,
+      !up.length?h("button",{type:"button",class:"primary",id:"planAddSeason",onclick:newPractice},"Plan A Practice"):null);
   }
   TL.planRenderList=()=>{const r=route();if(r&&r.col==="practices"&&!r.id)renderList()};
 
@@ -92,13 +104,17 @@
     const last=TL.sortedPractices()[0];
     return {id:TL.newId(),date:date||TL.today(),season:TL.currentSeason(),start:last?.start||"",length:last?.length||60,theme:"",players:last?.players||null,blocks:[]};
   }
-  function newPractice(){open(blankPractice())}
-  TL.newPracticeOn=date=>open(blankPractice(date));
+  function newPractice(){open(blankPractice(),{fresh:true})}
+  TL.newPracticeOn=date=>open(blankPractice(date),{fresh:true});
   /* Open a practice in the editor from an up-to-date copy (the timer hands its copy back this way). */
   TL.planShow=p=>{leave();cur=JSON.parse(JSON.stringify(p));cur.blocks=cur.blocks||[];curCol="practices";location.hash="plan/"+p.id};
   function startRun(fresh){flush();const p=JSON.parse(JSON.stringify(cur));leave();TL.runPractice(p,{fresh})}
   /* Show a practice that was just made here (before the database has handed it back). */
-  function open(p){p.createdAt=Date.now();TL.save("practices",p);leave();cur=JSON.parse(JSON.stringify(p));curCol="practices";location.hash="plan/"+p.id}
+  /* Show a practice that was just made here (before the database has handed it back). freshId: made with
+     + New Practice and not touched yet; if it's left like that, it isn't kept (no stray empty practices). */
+  let freshId=null,dirty=false;
+  function open(p,{fresh=false}={}){p.createdAt=Date.now();TL.save("practices",p);leave();cur=JSON.parse(JSON.stringify(p));curCol="practices";
+    freshId=fresh?p.id:null;dirty=false;location.hash="plan/"+p.id}
   addBtn.addEventListener("click",newPractice);
 
   /* ---- Loading a saved or past practice ---- */
@@ -195,12 +211,13 @@
   }
 
   /* ---- One practice (or saved practice) ---- */
-  function saveSoon(){clearTimeout(saveTimer);saveTimer=setTimeout(flush,500);paintTotals()}
+  function saveSoon(){dirty=true;clearTimeout(saveTimer);saveTimer=setTimeout(flush,500);paintTotals()}
   function flush(){clearTimeout(saveTimer);saveTimer=0;if(cur&&curCol)TL.save(curCol,cur)}
   function leave(){
     if(cur){
       /* a saved practice started from scratch and left with nothing in it isn't kept */
       if(curCol==="templates"&&!cur.name&&!cur.theme&&!cur.blocks.length){clearTimeout(saveTimer);saveTimer=0;if(window.Cloud&&Cloud.user)Cloud.del("templates",cur.id)}
+      else if(curCol==="practices"&&cur.id===freshId&&!dirty&&!cur.blocks.length&&!cur.theme&&!cur.savedAs&&!cur.run){clearTimeout(saveTimer);saveTimer=0;if(window.Cloud&&Cloud.user)Cloud.del("practices",cur.id)}
       else flush();
     }
     /* clear the old editor away, so only one editor is ever on the page */

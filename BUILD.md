@@ -2,7 +2,7 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** No. All four tabs and rounds 2–7 done; last updated 2026-12-01 16:11 EST.
+**In progress:** No. All four tabs, rounds 2–7 and the 4:11 PM bug fix done; last updated 2026-12-01 16:16 EST.
 
 ## Round 2 (asked 2026-12-01, just after midnight)
 Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Mental**; items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
@@ -37,6 +37,11 @@ Kyle: a timer while running a practice, block by block, ending a drill/game earl
 ## Round 7 (asked 2026-12-01, 4:08 PM)
 Kyle: a "lock" button on practices so the plan can't be changed by accident.
 - [x] 7a. Lock / Unlock on each practice (live in touchline-v20)
+
+## Bug fix (reported 2026-12-01, 4:11 PM)
+Kyle: planned a practice halfway, closed the app; on reopening the practice wasn't in the list; "Plan A Practice" then opened what looked like it.
+Cause: practices made before the 3:37 PM season change were filed under Fall 26 (the default then). After it, December counts as Winter 26, and the Plan list showed only the current season, so the practice was hidden behind "No practices in Winter 26 yet". "Plan A Practice" then made a new practice with the same date, start and length, which looked like his.
+- [x] Fixed in touchline-v21 (test: `tests/test_list.py`)
 
 ## Ground rules from Kyle
 - **No content.** Do not add any drills, exercises, practice games, sample practices, sample notes or other example content. Build only the app pages; every tab starts empty with clear ways for Kyle to add his own.
@@ -102,7 +107,7 @@ Kyle: a "lock" button on practices so the plan can't be changed by accident.
 - **Current Season** sits at the top of the Plan tab (shown as "Winter 26"). It's saved to the cloud, so the iPad and phone share it. Choices run from Winter 26 to four years ahead (round 5). Until you pick one, it's the season for today's date.
 - Every new practice gets the current season; each practice also has its own Season field to change.
 - Practices saved without a season (and the current season, until one is picked) go by date. Since round 5: Apr–May spring, Jun–Aug summer, Sep–Nov fall, and December through March winter, named for the year it starts (Dec 2026 – Mar 2027 is Winter 26).
-- The Plan list shows the current season's practices, with an "All Seasons" switch.
+- The Plan list always shows every practice from today on (tagged with its season when it isn't the current one); the season switch only narrows Past (bug fix, v21).
 
 ### Round 2: saved practices and loading
 - The Library has two parts, switched at the top: **Drills And Games** and **Saved Practices** (`#library/saved`).
@@ -183,3 +188,12 @@ Kyle: a "lock" button on practices so the plan can't be changed by accident.
 - Unlocking is one tap (no extra check), so the lock guards against stray taps, not against deciding to change it.
 - Fix along the way: Copy, Load Into Plan and Save To Library no longer carry over times recorded by the timer.
 - Saved practices in the Library have no lock (only practices in Plan).
+
+### Bug fix: Plan list never hides a practice you still need
+- **Coming Up shows every practice from today on, whatever its season**; one from another season carries its season tag (e.g. "Fall 26").
+- The Current Season / All Seasons switch now only narrows **Past**. When it hides past practices, a line says how many ("2 earlier practices in other seasons") with Show All Seasons.
+- A practice edited in the last 3 days that isn't otherwise in view gets a **"Pick up where you left off"** bar at the top.
+- The Plan list waits for the current season to load before drawing (no flash of the wrong season).
+- The calendar now shows every season (the season switch is hidden there).
+- **+ New Practice left untouched isn't kept**: going back without changing anything drops it, so no stray empty practices. Any change (date, length, a block…) keeps it.
+- Kyle may have an extra practice from tapping "Plan A Practice" before the fix: same date as his real one, few or no blocks. Open it and Delete if it's not wanted.
