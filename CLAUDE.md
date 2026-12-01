@@ -10,13 +10,13 @@ The app is named **Touchline Football** inside the app (title, header) and **Tou
 - `js/firebase-config.js`: Firebase web config and `OWNER_EMAIL`.
 - `firestore.rules`: reference copy of the live Firestore security rules.
 - `sw.js`: offline cache. App files network-first; Firebase SDK cache-first. Firestore data is not handled by the service worker.
-- `img/crest.svg`: B2 Corner Flag crest with the lettering converted to shapes (no font needed). `icons/`: app icons exported from `icons/icon.svg` (Flag & Arcs, pole on the center line); current PNGs are the `-v2` files.
+- `img/crest.svg`: B2 Corner Flag crest with the lettering converted to shapes (no font needed). `icons/`: app icons exported from `icons/icon.svg` (Flag, Arcs & Rays, pole on the center line); current PNGs are the `-v3` files (with the option 2 rays).
 - `tests/`: Playwright browser tests for Claude (see tests/README.md); not loaded by the app. Run them before every release.
 - Add each new tab as its own `js/<tab>.js`.
 
 ## Rules
 - **Bump `VERSION` in `sw.js` on every release**, and add any new file to its `APP` list.
-- **Changing the app icon:** export new PNGs under new file names (`icons/icon-180-v3.png` etc.) and update index.html, manifest.webmanifest and sw.js. Same-name icons get reused from caches (GitHub Pages sends max-age=600) and the home screen keeps the old one. Then the owner removes the app from the home screen and adds it again.
+- **Changing the app icon:** export new PNGs under new file names (next: `icons/icon-180-v4.png` etc.) and update index.html, manifest.webmanifest and sw.js. Same-name icons get reused from caches (GitHub Pages sends max-age=600) and the home screen keeps the old one. Then the owner removes the app from the home screen and adds it again.
 - No build step and no frameworks. Plain HTML, CSS and JS so the files deploy as-is.
 - Relative paths only (the site lives under `/Touchline/`).
 - Synced data goes in Firestore under `coaches/{uid}/<collection>` via `Cloud.col`/`Cloud.ref`. Planned collections: `drills` (Library), `practices` (Plan), `notes`, `boards`, later `games`. Device-only preferences go in localStorage under `tl.` keys: `tl.tab` (last tab), `tl.lastActive` (for the splash), `tl.settings` ({splashHours}).

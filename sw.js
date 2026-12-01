@@ -3,10 +3,10 @@
    Firebase SDK files (versioned URLs on gstatic): saved copy first, since a given version never changes.
    Firestore data is not handled here: Firestore keeps its own copy on the device.
    Bump VERSION on every release, and add any new app file to APP.
-   Icons: home screens keep the icon they were given, so a changed icon gets a new file name (icon-180-v3.png …). */
-const VERSION="touchline-v3";
+   Icons: home screens keep the icon they were given, so a changed icon gets a new file name (icon-180-v4.png …). */
+const VERSION="touchline-v4";
 const APP=["./","index.html","css/app.css","css/federo.woff2","js/app.js","js/cloud.js","js/firebase-config.js",
-  "img/crest.svg","manifest.webmanifest","icons/icon-180-v2.png","icons/icon-192-v2.png","icons/icon-512-v2.png","icons/maskable-512-v2.png"];
+  "img/crest.svg","manifest.webmanifest","icons/icon-180-v3.png","icons/icon-192-v3.png","icons/icon-512-v3.png","icons/maskable-512-v3.png"];
 const SDK=["firebase-app.js","firebase-auth.js","firebase-firestore.js"].map(f=>"https://www.gstatic.com/firebasejs/13.4.0/"+f);
 
 self.addEventListener("install",e=>{
