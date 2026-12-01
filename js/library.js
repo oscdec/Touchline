@@ -1,14 +1,20 @@
-/* Library tab: drills, exercises and games; search and filter.
+/* Library tab: drills and games; search and filter.
    Two classes of tags: the Big 4 categories (Physical, Technical, Tactical, Mental: TL.CATS, fixed) and Your Tags,
    more specific ones Kyle makes up as he goes (stored as `skills`; start empty; rename/delete in Manage Tags).
    Firestore coaches/{uid}/drills, one document per item:
-   {name, type: "Drill"|"Exercise"|"Game", cats: [Big 4, any number], skills: [Your Tags], playersMin, playersMax, minutes,
+   {name, type: "Drill"|"Game" (older items may say "Exercise": shown and filtered as Drill, saved as Drill when edited), cats: [Big 4, any number], skills: [Your Tags], playersMin, playersMax, minutes,
     setup, points, equipment, link, createdAt, updatedAt}
    Boards attach themselves to an item (board.drillId), so this tab lists them but doesn't store them.
    Other tabs use TL.openDrill(id) to show an item and TL.drillMeta(item) for its one-line summary. */
 (()=>{
   const {h,icon,ICONS}=TL;
-  const TYPES=["Drill","Exercise","Game"];
+  const TYPES=["Drill","Game"];   // Exercise dropped 2026-12-01 (Kyle); an old "Exercise" counts as a Drill
+  /* Kyle's reminder beside the Big 4 (asked 2026-12-01, "for the next few weeks"). Set to [] to take it away. */
+  const BIG4_REMINDER=[["Technical","How do I do it?"],["Tactical","What should I do and why?"]];
+  const reminder=id=>BIG4_REMINDER.length?h("p",{class:"big4-reminder",id},
+    BIG4_REMINDER.map(([c,q])=>h("span",{},h("span",{class:"tag cat cat-"+c.toLowerCase(),text:c}),h("span",{class:"as-written",text:"“"+q+"”"})))):null;
+  const typeOf=d=>d.type==="Exercise"?"Drill":d.type;
+  TL.drillType=typeOf;
   const LENGTHS=[["","Any Length"],["5","Up To 5 Min"],["10","Up To 10 Min"],["15","Up To 15 Min"],["20","Up To 20 Min"],["30","Up To 30 Min"]];
 
   const root=document.getElementById("libBody");
@@ -19,10 +25,10 @@
   const usedSkills=()=>{const s=new Set();TL.data.drills.forEach(d=>(d.skills||[]).forEach(k=>s.add(k)));
     return [...s].sort((a,b)=>a.localeCompare(b))};
 
-  TL.drillMeta=d=>[d.type,TL.mins(d.minutes),TL.players(d.playersMin,d.playersMax)].filter(Boolean).join(" · ");
+  TL.drillMeta=d=>[typeOf(d),TL.mins(d.minutes),TL.players(d.playersMin,d.playersMax)].filter(Boolean).join(" · ");
 
   function matches(d,{q,type,cat,skill,players,max}){
-    if(type&&d.type!==type)return false;
+    if(type&&typeOf(d)!==type)return false;
     if(cat&&!(d.cats||[]).includes(cat))return false;
     if(skill&&!(d.skills||[]).includes(skill))return false;
     if(players){const n=+players;if((d.playersMin&&n<d.playersMin)||(d.playersMax&&n>d.playersMax))return false}
@@ -39,7 +45,7 @@
     const boards=TL.data.boards.filter(b=>b.drillId===d.id).length;
     return h("li",{},h("button",{type:"button",class:"card item-card","data-id":d.id,onclick:()=>TL.openDrill(d.id)},
       h("div",{class:"card-top"},h("span",{class:"card-title as-written",text:d.name||"Untitled"}),
-        d.type?h("span",{class:"pill",text:d.type}):null),
+        d.type?h("span",{class:"pill",text:typeOf(d)}):null),
       h("div",{class:"card-meta"},
         d.minutes?h("span",{},icon(ICONS.clock),TL.mins(d.minutes)):null,
         TL.players(d.playersMin,d.playersMax)?h("span",{},icon(ICONS.people),TL.players(d.playersMin,d.playersMax)):null,
@@ -57,7 +63,7 @@
       root.replaceChildren(h("div",{class:"empty"},
         icon('<path d="M5 4h4v16H5zM11 4h4v16h-4z"/><path d="M17 5l3 .8-3.6 14.4-3-.8"/>'),
         h("h3",{text:"Your Library Is Empty"}),
-        h("p",{text:"Add the drills, exercises and games you run. Tag each one with the Big 4 (physical, technical, tactical, mental) and your own tags, plus players and minutes, so you can find it fast and drop it into a practice plan."}),
+        h("p",{text:"Add the drills and games you run. Tag each one with the Big 4 (physical, technical, tactical, mental) and your own tags, plus players and minutes, so you can find it fast and drop it into a practice plan."}),
         h("button",{type:"button",class:"primary",id:"libAddFirst",onclick:()=>TL.openDrill(null)},"Add Your First Drill")));
       return;
     }
@@ -77,7 +83,7 @@
         sel("libSkill","Tag",[["","Any Tag"],...skills.map(s=>[s,s])],"skill"),
         sel("libPlayers","Players",[["","Any Number Of Players"],...Array.from({length:20},(_,i)=>[String(i+1),"Works For "+TL.plural(i+1,"Player")])],"players"),
         sel("libLength","Length",LENGTHS,"max")));
-    root.replaceChildren(filters,h("p",{class:"count",id:"libCount"}),h("ul",{class:"cards",id:"libList"}));
+    TL.fill(root,reminder("big4Top"),filters,h("p",{class:"count",id:"libCount"}),h("ul",{class:"cards",id:"libList"}));
     if(hadFocus){search.focus();search.setSelectionRange(f.q.length,f.q.length)}
     renderList();
   }
@@ -98,7 +104,7 @@
     const d=id?TL.byId("drills",id):null;
     if(id&&!d){TL.toast("That item was deleted.");return}
     const name=h("input",{type:"text",value:d?.name||"",autocomplete:"off",maxlength:120,required:true,class:"as-written"});
-    const type=TL.chips(TYPES,{value:d?.type||"Drill",name:"Type"});
+    const type=TL.chips(TYPES,{value:(d&&typeOf(d))||"Drill",name:"Type"});
     const cats=TL.chips(TL.CATS,{value:d?.cats||[],multi:true,name:"Categories"});
     const tagHint=h("p",{class:"hint"});
     const paintHint=()=>{tagHint.textContent=skills&&skills.el.children.length?"More specific tags you make up. Tap to add or remove; type a new one below.":"More specific tags you make up as you go. None yet: type one below and tap Add."};
@@ -141,7 +147,7 @@
     const sheet=TL.sheet({title:d?"Edit Item":"Add To Library",wide:true,cls:"drill-sheet",body:h("div",{class:"form"},
       TL.field("Name",name),
       h("div",{class:"field"},h("span",{class:"label",text:"Type"}),type.el),
-      h("div",{class:"field"},h("span",{class:"label",text:"Big 4"}),cats.el,h("p",{class:"hint",text:"Pick all that fit. Insights adds up practice time by these."})),
+      h("div",{class:"field"},h("span",{class:"label",text:"Big 4"}),reminder("big4Edit"),cats.el,h("p",{class:"hint",text:"Pick all that fit. Insights adds up practice time by these."})),
       h("div",{class:"field"},h("span",{class:"label",text:"Your Tags"}),skills.el,
         tagHint,
         h("div",{class:"inline-add"},newSkill,h("button",{type:"button",class:"ghost",onclick:addSkill},"Add"))),

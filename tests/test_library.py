@@ -96,7 +96,7 @@ with sync_playwright() as p:
     # Phone, dark mode.
     ctx, pg = open_app(b, errors, "library", viewport={"width": 390, "height": 844}, color_scheme="dark", is_mobile=True, has_touch=True)
     pg.screenshot(path=str(SHOTS / "lib-04-empty-phone-dark.png"))
-    add(pg, "Test Item Long Name To Check Wrapping On A Narrow Phone Screen", "Exercise", ["Ball Mastery", "Movement"], None, 1, 12, 10)
+    add(pg, "Test Item Long Name To Check Wrapping On A Narrow Phone Screen", "Game", ["Ball Mastery", "Movement"], None, 1, 12, 10)
     check("phone: no sideways scroll", pg.evaluate("document.documentElement.scrollWidth<=innerWidth"))
     pg.screenshot(path=str(SHOTS / "lib-05-list-phone-dark.png"))
     pg.click("#libAdd")

@@ -2,7 +2,7 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** No. All four tabs and rounds 2–5 done; last updated 2026-12-01 15:40 EST.
+**In progress:** No. All four tabs and rounds 2–6 done; last updated 2026-12-01 16:03 EST.
 
 ## Round 2 (asked 2026-12-01, just after midnight)
 Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Mental**; items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
@@ -30,6 +30,10 @@ Kyle: zoom on the Board, ideally pinch to zoom in and out, with everything drawn
 Kyle: seasons are Fall, Spring and Summer with the year after; Winter takes the year of the fall before it (Fall 26 → Winter 26 → Spring 27). No season choices before Winter 26.
 - [x] 5a. Season naming and order changed; choices start at Winter 26 (live in touchline-v18)
 
+## Round 6 (asked 2026-12-01, about 4 PM)
+Kyle: a timer while running a practice, block by block, ending a drill/game early or extending it; drop "Exercise" (just Drill and Game); a Technical/Tactical reminder beside the Big 4 in the Library "for the next few weeks".
+- [x] 6a. Practice timer (Start Practice), Drill and Game only, Big 4 reminder (live in touchline-v19)
+
 ## Ground rules from Kyle
 - **No content.** Do not add any drills, exercises, practice games, sample practices, sample notes or other example content. Build only the app pages; every tab starts empty with clear ways for Kyle to add his own.
 - No tab preferences yet: pick sensible defaults, note them below, and Kyle will ask for corrections after he sees it.
@@ -50,7 +54,7 @@ Kyle: seasons are Fall, Spring and Summer with the year after; Winter takes the 
 
 ## Choices made (Kyle may want to change these)
 ### Library
-- Types: **Drill, Exercise, Game** (one per item).
+- Types: **Drill, Game** (one per item; Exercise was dropped in round 6).
 - Starting skill tags: Dribbling, Ball Mastery, Passing, Receiving, Shooting, Defending, Goalkeeping, Teamwork, Movement. These are labels only (no drills). Kyle can add his own skill in the editor; his own skills join the list.
 - Each item has: name (required), type, skills, players from/to, minutes, "Setup And How It Works", "Coaching Points", equipment, and a video or web link. Boards attached on the Board tab show in the item.
 - List sorted by name, as cards. Search covers name, type, skills, setup, coaching points and equipment. Filters: type, skill (only skills in use), "Works For N Players", and "Up To N Min".
@@ -97,7 +101,7 @@ Kyle: seasons are Fall, Spring and Summer with the year after; Winter takes the 
 - The Plan list shows the current season's practices, with an "All Seasons" switch.
 
 ### Round 2: saved practices and loading
-- The Library has two parts, switched at the top: **Drills, Exercises, Games** and **Saved Practices** (`#library/saved`).
+- The Library has two parts, switched at the top: **Drills And Games** and **Saved Practices** (`#library/saved`).
 - A saved practice is a whole practice without a date: name, length, players, theme and its blocks (with their minutes and notes). It's edited with the same editor as Plan. "+ New" or "Build A Practice" starts one from scratch; one left completely empty isn't kept.
 - **Load Into Plan** (on each saved practice's card and inside it) asks where to put it: **a new practice** on a date you pick (today by default), or **an upcoming practice**: "Fill" if it's empty, or "Replace" / "Add To End" if it already has blocks. Then it opens that practice in Plan. Loading copies the blocks, so changing the practice afterwards never changes the saved one (and vice versa). "Replace" also takes the saved length, and the theme and players if the practice has none.
 - To tweak and load: open the saved practice, change it (changes are kept in the Library), then Load Into Plan. Or load first and tweak only that day's practice.
@@ -155,3 +159,14 @@ Kyle: seasons are Fall, Spring and Summer with the year after; Winter takes the 
 - Season pickers (Current Season at the top of Plan, and each practice's Season) offer **Winter 26 onward** only. A practice already set to an older season (e.g. Fall 26) keeps it, and its own picker still shows it so nothing is lost. Insights lists every season that has practices, plus the current one.
 - **December now counts as winter** when a season is guessed from a date (before, December was fall). Today, with nothing picked, the current season is Winter 26.
 - Nothing stored was changed: practices already saved as Fall 26 stay Fall 26 (change one with its Season field if it belongs in Winter 26).
+
+### Round 6: practice timer, Drill and Game, Big 4 reminder
+- **Start Practice** (big button at the top of a practice in Plan, once it has blocks) opens a full-screen timer: block N of M, the block's name, a big countdown, and what to do (the block's notes plus the Library item's setup, coaching points and equipment). Up Next lists the rest with their start times, and the bottom line shows minutes so far and when practice will finish.
+- **Next** ends the block early (or on time) and starts the next; on the last block it says **Finish Practice**. If the time runs out, a chime plays (three short beeps; mute with the speaker button), the phone vibrates (Android), and the clock **keeps counting in coral as "+0:35"** until you tap Next, so a block can simply run long.
+- **+1 Min / +5 Min / −1 Min** change the current block's time (never below 1 minute); the screen shows the planned minutes beside it. **Pause/Resume**, **Back A Block** (in case Next was tapped by mistake) and **End Practice** (blocks not reached count as skipped, 0 minutes).
+- The screen stays on while the timer is showing (where the device allows it). The chime needs the app open and the device unlocked; there's no alert with the screen off.
+- The timer keeps going if you close it (✕) or the app: the practice shows "Timer Running · Open", and the Plan list shows a "Practice running" banner with Open Timer. Times are worked out from the clock, so nothing drifts while the app is in the background. The iPad and phone share it.
+- When it's done: a summary of each block's real time against the plan, a box to save a note for this practice, and Save To Library. The practice then shows "Run on <date>: X min of Y planned", each block shows "Ran X min (planned Y)", and **Start Again** (after a check) clears those times and starts over.
+- **Real times count:** once a practice has been run with the timer, Insights and the calendar's "What We Did" use the real minutes (blocks never reached count 0). Practices never timed use their planned minutes.
+- **Drill and Game only.** Items saved earlier as "Exercise" show and filter as Drill, and are saved as Drill the next time they're edited.
+- **Big 4 reminder** (temporary, "for the next few weeks"): Technical "How do I do it?" and Tactical "What should I do and why?" show at the top of the Library list and beside the Big 4 in each item's editor. To remove it, empty `BIG4_REMINDER` in `js/library.js`.

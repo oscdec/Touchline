@@ -207,8 +207,12 @@
 
   /* Minutes of a practice by category. A block with several categories shares its minutes evenly among them;
      a block with none counts as "Not tagged". Returns {Physical, Technical, Tactical, Mental, none}. */
+  /* Minutes a block counts for: the real time once the practice has been run with the timer (a block it never
+     reached counts 0), otherwise the planned minutes. */
+  TL.ranMinutes=(p,b)=>b.actualSec!=null?b.actualSec/60:p.run&&p.run.status==="done"?0:(b.minutes||0);
+  TL.practiceMinutes=p=>(p.blocks||[]).reduce((s,b)=>s+TL.ranMinutes(p,b),0);
   TL.catMinutes=p=>{const out={none:0};TL.CATS.forEach(c=>out[c]=0);
-    (p.blocks||[]).forEach(b=>{const m=b.minutes||0;if(!m)return;const cs=TL.blockTags(b).cats.filter(c=>TL.CATS.includes(c));
+    (p.blocks||[]).forEach(b=>{const m=TL.ranMinutes(p,b);if(!m)return;const cs=TL.blockTags(b).cats.filter(c=>TL.CATS.includes(c));
       if(!cs.length)out.none+=m;else cs.forEach(c=>out[c]+=m/cs.length)});
     return out};
 

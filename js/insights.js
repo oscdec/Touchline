@@ -113,7 +113,7 @@
         long:monthly?cur.toLocaleDateString(undefined,{month:"long",year:"numeric"}):"Week of "+cur.toLocaleDateString(undefined,{month:"short",day:"numeric"})});
       if(monthly)cur.setMonth(cur.getMonth()+1);else cur.setDate(cur.getDate()+7);
     }
-    list.forEach(p=>{const b=map.get(keyOf(p.date));if(!b)return;const cm=minutesOf(p);Object.keys(cm).forEach(c=>{b.by[c]=(b.by[c]||0)+cm[c]});b.total+=TL.usedMinutes(p)});
+    list.forEach(p=>{const b=map.get(keyOf(p.date));if(!b)return;const cm=minutesOf(p);Object.keys(cm).forEach(c=>{b.by[c]=(b.by[c]||0)+cm[c]});b.total+=TL.practiceMinutes(p)});
     return {unit:monthly?"month":"week",list:[...map.values()]};
   }
 
@@ -138,7 +138,7 @@
           "Once practices have happened, this shows what you've worked on: time by the Big 4 (physical, technical, tactical, mental), by your own tags, over time, and your most-used drills. Tag your Library items to fill it in."})));
       return;
     }
-    const total=list.reduce((s,p)=>s+TL.usedMinutes(p),0);
+    const total=list.reduce((s,p)=>s+TL.practiceMinutes(p),0);
     const withPlayers=list.filter(p=>p.players);
     const cm={};CATS().forEach(c=>cm[c]=0);list.forEach(p=>{const m=TL.catMinutes(p);CATS().forEach(c=>cm[c]+=m[c])});
 
@@ -166,7 +166,7 @@
         buckets.list.filter(b=>b.total).slice().reverse().map(b=>[b.short,...CATS().filter(c=>cm[c]>0).map(c=>String(Math.round(b.by[c]||0))),String(Math.round(b.total))])));
 
     /* Your Tags */
-    const tagMin=p=>{const o={};(p.blocks||[]).forEach(b=>TL.blockTags(b).skills.forEach(s=>{o[s]=(o[s]||0)+(b.minutes||0)}));return o};
+    const tagMin=p=>{const o={};(p.blocks||[]).forEach(b=>TL.blockTags(b).skills.forEach(s=>{o[s]=(o[s]||0)+TL.ranMinutes(p,b)}));return o};
     const sk={};list.forEach(p=>{const m=tagMin(p);Object.entries(m).forEach(([s,v])=>sk[s]=(sk[s]||0)+v)});
     const skRows=Object.entries(sk).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([s,v])=>({label:s,value:v,color:"var(--c-tag)",note:pct(v,total)+"%"}));
     const tagCard=h("section",{class:"panel i-card",id:"insSkills"},h("h3",{text:"Time By Tag"}),
@@ -192,7 +192,7 @@
 
     /* most used */
     const use={};list.forEach(p=>{const seen=new Set();(p.blocks||[]).forEach(b=>{if(!b.drillId)return;
-      const u=use[b.drillId]=use[b.drillId]||{id:b.drillId,name:b.title,times:0,minutes:0};u.minutes+=b.minutes||0;if(!seen.has(b.drillId)){u.times++;seen.add(b.drillId)}})});
+      const u=use[b.drillId]=use[b.drillId]||{id:b.drillId,name:b.title,times:0,minutes:0};u.minutes+=Math.round(TL.ranMinutes(p,b));if(!seen.has(b.drillId)){u.times++;seen.add(b.drillId)}})});
     const useRows=Object.values(use).map(u=>({...u,name:TL.byId("drills",u.id)?.name||u.name||"Deleted item"})).sort((a,b)=>b.times-a.times||b.minutes-a.minutes);
     const usedCard=h("section",{class:"panel i-card",id:"insUsed"},h("h3",{text:"Most Used From The Library"}),
       useRows.length?hbars(useRows.slice(0,10).map(u=>({label:u.name,value:u.times,color:"var(--c-technical)",note:hm(u.minutes)})),{fmt:v=>TL.plural(v,"practice")}):

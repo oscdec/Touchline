@@ -35,7 +35,7 @@
           p.start?TL.timeLabel(p.start).replace(/:00/,"")+" ":"",p.theme||"Practice"))));
     }
     const inMonth=practices.filter(p=>p.date&&ym(p.date)===month).sort((a,b)=>a.date.localeCompare(b.date));
-    const mins=inMonth.filter(p=>p.date<=today).reduce((s,p)=>s+TL.usedMinutes(p),0),held=inMonth.filter(p=>p.date<=today).length;
+    const mins=inMonth.filter(p=>p.date<=today).reduce((s,p)=>s+Math.round(TL.practiceMinutes(p)),0),held=inMonth.filter(p=>p.date<=today).length;
     return h("div",{class:"calendar",id:"planCalendar"},
       h("div",{class:"cal-head"},
         h("button",{type:"button",class:"icon-btn","aria-label":"Previous month",id:"calPrev",onclick:()=>{month=shift(month,-1);TL.planRenderList()}},icon('<path d="M15 5l-7 7 7 7"/>')),
@@ -44,14 +44,14 @@
         month!==ym(today)?h("button",{type:"button",class:"ghost",id:"calToday",onclick:()=>{month=ym(today);TL.planRenderList()}},"This Month"):null),
       h("div",{class:"cal-grid cal-dow","aria-hidden":"true"},["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>h("span",{text:d}))),
       h("div",{class:"cal-grid",id:"calGrid"},cells),
-      h("p",{class:"hint cal-sum",id:"calSum",text:held?`${monthLabel(month)}: ${TL.plural(held,"practice")} held, ${mins} min planned in them.`+
+      h("p",{class:"hint cal-sum",id:"calSum",text:held?`${monthLabel(month)}: ${TL.plural(held,"practice")} held, ${mins} min of practice.`+
         (inMonth.length>held?` ${inMonth.length-held} coming up.`:""):inMonth.length?`${TL.plural(inMonth.length,"practice")} coming up this month.`:"No practices this month. Tap a day to plan one."}),
       inMonth.length?h("ul",{class:"cards one-col cal-list",id:"calList"},inMonth.map(p=>h("li",{},
         h("button",{type:"button",class:"card","data-id":p.id,onclick:()=>TL.showPractice(p)},
           h("div",{class:"card-top"},h("span",{class:"card-title",text:TL.dateLabel(p.date,{long:true})}),
             h("span",{class:"pill"+(p.date<today?" pill-past":""),text:p.date<today?"Done":p.date===today?"Today":"Coming up"})),
           p.theme?h("div",{class:"as-written theme",text:p.theme}):null,
-          h("div",{class:"card-meta",text:[TL.plural((p.blocks||[]).length,"block"),TL.usedMinutes(p)+" min",TL.seasonLabel(TL.practiceSeason(p))].join(" · ")}))))):null);
+          h("div",{class:"card-meta",text:[TL.plural((p.blocks||[]).length,"block"),Math.round(TL.practiceMinutes(p))+" min",TL.seasonLabel(TL.practiceSeason(p))].join(" · ")}))))):null);
   };
   function pickOne(day,list){
     const s=TL.sheet({title:TL.dateLabel(day,{long:true}),body:h("ul",{class:"mini-list"},list.map(p=>h("li",{},
@@ -75,14 +75,14 @@
       return h("li",{class:"sum-block"},
         h("div",{class:"sum-top"},h("span",{class:"block-num",text:i+1}),
           h("span",{class:"sum-title as-written",text:b.title||"Untitled block"}),
-          h("span",{class:"sum-min",text:(b.minutes||0)+" min"})),
+          h("span",{class:"sum-min",text:b.actualSec!=null?Math.round(b.actualSec/60)+" min"+(Math.round(b.actualSec/60)!==(b.minutes||0)?` (planned ${b.minutes||0})`:""):p.run&&p.run.status==="done"?"skipped":(b.minutes||0)+" min"})),
         from?h("div",{class:"hint",text:TL.timeLabel(from)+"–"+TL.timeLabel(t)}):null,
         tags.cats.length||tags.skills.length?h("div",{class:"tags"},tags.cats.map(c=>h("span",{class:"tag cat cat-"+c.toLowerCase(),text:c})),
           tags.skills.map(s=>h("span",{class:"tag as-written",text:s}))):null,
         b.notes?h("p",{class:"as-written sum-notes",text:b.notes}):null,
         d?h("button",{type:"button",class:"link-btn as-written",onclick:()=>TL.openDrill(d.id)},"Open “"+d.name+"” in the Library"):null);
     });
-    const cm=TL.catMinutes(p),total=TL.usedMinutes(p);
+    const cm=TL.catMinutes(p),total=Math.round(TL.practiceMinutes(p));
     const mix=total?h("div",{class:"mix"},
       h("div",{class:"mix-bar","aria-hidden":"true"},[...TL.CATS,"none"].filter(c=>cm[c]>0).map(c=>h("i",{class:"mix-"+(c==="none"?"none":c.toLowerCase()),style:`width:${cm[c]/total*100}%`}))),
       h("div",{class:"mix-legend"},[...TL.CATS,"none"].filter(c=>cm[c]>0).map(c=>h("span",{},h("i",{class:"mix-"+(c==="none"?"none":c.toLowerCase())}),
