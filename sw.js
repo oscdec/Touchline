@@ -3,7 +3,7 @@
    Firebase SDK files (versioned URLs on gstatic): saved copy first, since a given version never changes.
    Firestore data is not handled here: Firestore keeps its own copy on the device.
    Bump VERSION on every release, and add any new app file to APP. */
-const VERSION="touchline-v1";
+const VERSION="touchline-v2";
 const APP=["./","index.html","css/app.css","css/federo.woff2","js/app.js","js/cloud.js","js/firebase-config.js",
   "img/crest.svg","manifest.webmanifest","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png"];
 const SDK=["firebase-app.js","firebase-auth.js","firebase-firestore.js"].map(f=>"https://www.gstatic.com/firebasejs/13.4.0/"+f);
