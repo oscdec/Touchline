@@ -1,11 +1,12 @@
 /* Cloud: Google sign-in (Firebase Auth) and the Firestore database with offline persistence.
-   Exposes window.Cloud for the tabs: Cloud.ready (resolves with {user, db}), Cloud.col(name), Cloud.ref(name, id).
+   Exposes window.Cloud for the tabs: Cloud.ready (resolves with {user, db}), Cloud.col(name), Cloud.ref(name, id),
+   and the helpers the tabs use through js/data.js: Cloud.watch(name, onList), Cloud.put(name, id, data), Cloud.del(name, id).
    All data lives under coaches/{uid}/<collection>. Firestore keeps a copy on the device, so reads and
    writes work at the field without signal and sync when it comes back. */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signOut }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, setDoc, serverTimestamp }
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, setDoc, deleteDoc, onSnapshot, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { firebaseConfig, OWNER_EMAIL } from "./firebase-config.js";
 
@@ -22,8 +23,18 @@ const Cloud = {
   ready: new Promise(r => (resolveReady = r)),
   col: name => collection(db, "coaches", Cloud.user.uid, name),
   ref: (name, id) => doc(db, "coaches", Cloud.user.uid, name, id),
+  /* Live list of a collection: onList([{id, ...data}]) runs now and after every change (this device's own
+     changes arrive at once, even with no signal). Returns a function that stops listening. */
+  watch: (name, onList) => onSnapshot(Cloud.col(name),
+    snap => onList(snap.docs.map(d => ({ ...d.data(), id: d.id }))),
+    e => TL.setSync("offline", "Can't read " + name + " (" + (e.code || "error") + ").")),
+  /* Writes are not awaited: with no signal they finish only when signal returns, but the change shows at once. */
+  put: (name, id, data) => setDoc(Cloud.ref(name, id), data).catch(saveFailed),
+  del: (name, id) => deleteDoc(Cloud.ref(name, id)).catch(saveFailed),
 };
 window.Cloud = Cloud;
+
+function saveFailed(e) { TL.setSync("offline", "The cloud refused a save (" + (e.code || "error") + ")."); }
 
 const isOwner = u => !!u && u.email === OWNER_EMAIL && u.emailVerified;
 
@@ -58,6 +69,7 @@ for (const id of ["signOut", "signOutGate"]) {
     e.preventDefault();
     document.getElementById("acct").close?.();
     await signOut(auth);
+    location.reload(); /* start clean: no data from the signed-out account stays on screen */
   });
 }
 
@@ -82,6 +94,7 @@ onAuthStateChanged(auth, async user => {
   TL.hideGate();
   syncStatus();
   resolveReady({ user, db });
+  TL.signedIn?.(Cloud);
   /* Note the visit; this also proves the security rules let this account write. */
   setDoc(doc(db, "coaches", user.uid), { email: user.email, lastOpen: serverTimestamp() }, { merge: true })
     .catch(e => TL.setSync("offline", "The cloud refused a save (" + (e.code || "error") + ")."));

@@ -2,7 +2,7 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** Yes, building Library (tab 1 of 4). Last updated 2026-11-30 23:01 EST (a Claude session is working; the 1:45 AM restart should stop if this is under 30 minutes old).
+**In progress:** Yes, Library done and live; building Plan (tab 2 of 4). Last updated 2026-11-30 23:05 EST (a Claude session is working; the 1:45 AM restart should stop if this is under 30 minutes old).
 
 ## Ground rules from Kyle
 - **No content.** Do not add any drills, exercises, practice games, sample practices, sample notes or other example content. Build only the app pages; every tab starts empty with clear ways for Kyle to add his own.
@@ -10,7 +10,7 @@ Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, P
 - Kyle is not a developer and may be asleep: don't ask questions, don't ask him to run commands.
 
 ## Checklist
-- [ ] Library
+- [x] Library (live in release touchline-v6, 2026-11-30)
 - [ ] Plan
 - [ ] Notes
 - [ ] Board
@@ -23,4 +23,11 @@ Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, P
 - Leave room in the data for a later **Games** tab (game plans, lineups, results, playing time, position logs, post-game notes).
 
 ## Choices made (Kyle may want to change these)
-_None yet._
+### Library
+- Types: **Drill, Exercise, Game** (one per item).
+- Starting skill tags: Dribbling, Ball Mastery, Passing, Receiving, Shooting, Defending, Goalkeeping, Teamwork, Movement. These are labels only (no drills). Kyle can add his own skill in the editor; his own skills join the list.
+- Each item has: name (required), type, skills, players from/to, minutes, "Setup And How It Works", "Coaching Points", equipment, and a video or web link. Boards attached on the Board tab show in the item.
+- List sorted by name, as cards. Search covers name, type, skills, setup, coaching points and equipment. Filters: type, skill (only skills in use), "Works For N Players", and "Up To N Min".
+- Filters reset when the app is reopened (not saved).
+- Delete happens at once with a 6-second Undo, instead of an "are you sure?" box.
+- On a phone the add/edit sheet fills the screen; on the iPad it's a centered sheet.
