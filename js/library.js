@@ -123,7 +123,7 @@
       if(newSkill.value.trim()){addSkill();item.skills=skills.value()}
       const newId=TL.save("drills",item);
       sheet.close();TL.toast(d?"Saved.":"Added to the Library.");
-      onSaved&&onSaved(newId);
+      onSaved&&onSaved(newId,item);
     }},d?"Save":"Add To Library");
     const del=d?h("button",{type:"button",class:"ghost danger",onclick:()=>{sheet.close();TL.remove("drills",d,"“"+(d.name||"Item")+"”")}},"Delete"):null;
     const open=d?.link&&/^https?:\/\//i.test(d.link)?h("a",{class:"ghost btn-link",href:d.link,target:"_blank",rel:"noopener"},icon(ICONS.link),"Open Link"):null;

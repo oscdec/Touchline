@@ -50,13 +50,8 @@
 
   <main class="view" data-tab="plan" hidden>
     <div class="wrap">
-      <h2>Plan</h2>
-      <div class="empty">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h4M8 17h7"/></svg>
-        <h3>Build The Next Practice</h3>
-        <p>Set the date, length, theme and players expected, then fill time blocks from the Library. The minutes add up as you go.</p>
-        <p class="soon">Coming soon</p>
-      </div>
+      <div class="view-head"><h2>Plan</h2><button class="primary small" id="planAdd" type="button" hidden>+ New Practice</button></div>
+      <div id="planBody"></div>
     </div>
   </main>
   <main class="view" data-tab="library" hidden>
@@ -131,6 +126,7 @@
 <script src="js/app.js"></script>
 <script src="js/data.js"></script>
 <script src="js/library.js"></script>
+<script src="js/plan.js"></script>
 <script type="module" src="js/cloud.js" onerror="window.TL&&TL.cloudFailed()"></script>
 </body>
 </html>

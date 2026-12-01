@@ -62,3 +62,8 @@ def go(pg, tab):
 
 def real_errors(errors):
     return [e for e in errors if "Failed to fetch" not in e and "network" not in e.lower()]
+
+def tap(pg, sel):
+    """Click after scrolling the element to the middle of the screen (the fixed tab bar covers the bottom edge)."""
+    pg.locator(sel).first.evaluate("e=>e.scrollIntoView({block:'center'})")
+    pg.click(sel)

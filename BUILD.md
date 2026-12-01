@@ -2,7 +2,7 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** Yes, Library done and live; building Plan (tab 2 of 4). Last updated 2026-11-30 23:05 EST (a Claude session is working; the 1:45 AM restart should stop if this is under 30 minutes old).
+**In progress:** Yes, Plan done and live; building Notes (tab 3 of 4). Last updated 2026-11-30 23:13 EST (a Claude session is working; the 1:45 AM restart should stop if this is under 30 minutes old).
 
 ## Ground rules from Kyle
 - **No content.** Do not add any drills, exercises, practice games, sample practices, sample notes or other example content. Build only the app pages; every tab starts empty with clear ways for Kyle to add his own.
@@ -11,7 +11,7 @@ Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, P
 
 ## Checklist
 - [x] Library (live in release touchline-v6, 2026-11-30)
-- [ ] Plan
+- [x] Plan (live in release touchline-v7, 2026-11-30)
 - [ ] Notes
 - [ ] Board
 
@@ -31,3 +31,13 @@ Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, P
 - Filters reset when the app is reopened (not saved).
 - Delete happens at once with a 6-second Undo, instead of an "are you sure?" box.
 - On a phone the add/edit sheet fills the screen; on the iPad it's a centered sheet.
+
+### Plan
+- The Plan tab lists practices in two groups: **Coming Up** (today and later, soonest first) and **Past** (latest first). Each card shows the date, theme, start time, "minutes planned of length", players and number of blocks, with a small fill bar. Today's practice is marked "Today".
+- A new practice starts on **today's date**, **60 minutes** long; start time and players expected are carried over from the most recent practice (blank the first time). Kyle changes any of it.
+- Each practice has: date, optional start time, length (minutes), players expected, theme, and time blocks.
+- A block is either from the Library (keeps a link to the item and its name, which Kyle can rename for this practice) or one of Kyle's own (water break, scrimmage). Each block has its own minutes (default: the item's minutes, or 10) and notes. Blocks move up/down with arrow buttons (no drag), and removing one has Undo.
+- Totals: "X of Y min" with a bar, and "N min left to fill", "Right on time" or "N min over" (red). If a start time is set, each block shows its clock times.
+- "Add From Library" opens a searchable picker; it stays open so several items can be added in a row, flags items whose player range doesn't fit the players expected, and can create a new Library item that goes straight into the practice.
+- Changes save as you type (no Save button). "Copy" makes a new practice for today with the same blocks. Deleting has Undo.
+- On the iPad (wide screen) a side panel sits beside the plan; the Notes tab fills it.
