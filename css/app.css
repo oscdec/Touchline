@@ -273,3 +273,19 @@ select{max-width:100%}
 .board-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 .board-actions .ghost:disabled{opacity:.4}
 .board-drill{max-width:520px}
+
+/* ===== Categories and seasons ===== */
+:root{--c-physical:#26784A;--c-technical:#2A78D6;--c-tactical:#B0476F;--c-mental:#9A6500;--c-none:#9A8FB0}
+@media (prefers-color-scheme:dark){:root{--c-physical:#4CC384;--c-technical:#5FA2F0;--c-tactical:#E57AA3;--c-mental:#F0B43C;--c-none:#7D6F99}}
+.tag.cat{border-color:transparent;color:#fff;font-weight:600}
+.tag.cat-physical{background:var(--c-physical)}.tag.cat-technical{background:var(--c-technical)}
+.tag.cat-tactical{background:var(--c-tactical)}.tag.cat-mental{background:var(--c-mental)}
+@media (prefers-color-scheme:dark){.tag.cat{color:#1A0D36}}
+.season-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.season-bar .label{margin:0}
+.season-select{font-weight:700;min-width:120px}
+.view[data-tab="plan"] .season-bar{margin:-6px 0 14px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.view[data-tab="plan"] .season-bar .hint{margin:0;flex:1 1 200px}
+.list-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:4px}
+.season-tag{font-weight:700;color:var(--accent-ink)}
+@media (min-width:600px){.field-row.three{grid-template-columns:1fr 1fr 1fr}}

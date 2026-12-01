@@ -52,7 +52,7 @@ def open_app(browser, errors, tab="plan", **kw):
     return ctx, pg
 
 def wait_loaded(pg):
-    pg.wait_for_function("window.TL && TL.data && ['drills','practices','notes','boards'].every(c=>TL.data.loaded[c])", timeout=30000)
+    pg.wait_for_function("window.TL && TL.data && ['drills','practices','notes','boards','templates','settings'].every(c=>TL.data.loaded[c])", timeout=30000)
     pg.wait_for_timeout(100)
 
 def go(pg, tab):

@@ -1,6 +1,6 @@
 /* Library tab: drills, exercises and games, tagged by type, skill, players and duration; search and filter.
    Firestore coaches/{uid}/drills, one document per item:
-   {name, type: "Drill"|"Exercise"|"Game", skills: [..], playersMin, playersMax, minutes,
+   {name, type: "Drill"|"Exercise"|"Game", cats: [Physical/Technical/Tactical/Mental, any number], skills: [..], playersMin, playersMax, minutes,
     setup, points, equipment, link, createdAt, updatedAt}
    Boards attach themselves to an item (board.drillId), so this tab lists them but doesn't store them.
    Other tabs use TL.openDrill(id) to show an item and TL.drillMeta(item) for its one-line summary. */
@@ -12,7 +12,7 @@
   const LENGTHS=[["","Any Length"],["5","Up To 5 Min"],["10","Up To 10 Min"],["15","Up To 15 Min"],["20","Up To 20 Min"],["30","Up To 30 Min"]];
 
   const root=document.getElementById("libBody");
-  const f={q:"",type:"",skill:"",players:"",max:""};
+  const f={q:"",type:"",cat:"",skill:"",players:"",max:""};
 
   const allSkills=()=>{const s=new Set(SKILLS);TL.data.drills.forEach(d=>(d.skills||[]).forEach(k=>s.add(k)));return [...s]};
   const usedSkills=()=>{const s=new Set();TL.data.drills.forEach(d=>(d.skills||[]).forEach(k=>s.add(k)));
@@ -20,13 +20,14 @@
 
   TL.drillMeta=d=>[d.type,TL.mins(d.minutes),TL.players(d.playersMin,d.playersMax)].filter(Boolean).join(" · ");
 
-  function matches(d,{q,type,skill,players,max}){
+  function matches(d,{q,type,cat,skill,players,max}){
     if(type&&d.type!==type)return false;
+    if(cat&&!(d.cats||[]).includes(cat))return false;
     if(skill&&!(d.skills||[]).includes(skill))return false;
     if(players){const n=+players;if((d.playersMin&&n<d.playersMin)||(d.playersMax&&n>d.playersMax))return false}
     if(max&&!(d.minutes&&d.minutes<=+max))return false;
     if(q){
-      const hay=TL.norm([d.name,d.type,(d.skills||[]).join(" "),d.setup,d.points,d.equipment].join(" "));
+      const hay=TL.norm([d.name,d.type,(d.cats||[]).join(" "),(d.skills||[]).join(" "),d.setup,d.points,d.equipment].join(" "));
       if(!TL.norm(q).split(/\s+/).filter(Boolean).every(w=>hay.includes(w)))return false;
     }
     return true;
@@ -42,7 +43,9 @@
         d.minutes?h("span",{},icon(ICONS.clock),TL.mins(d.minutes)):null,
         TL.players(d.playersMin,d.playersMax)?h("span",{},icon(ICONS.people),TL.players(d.playersMin,d.playersMax)):null,
         boards?h("span",{},icon(ICONS.board),TL.plural(boards,"board")):null),
-      (d.skills||[]).length?h("div",{class:"tags"},d.skills.map(s=>h("span",{class:"tag as-written",text:s}))):null));
+      (d.cats||[]).length||(d.skills||[]).length?h("div",{class:"tags"},
+        (d.cats||[]).map(c=>h("span",{class:"tag cat cat-"+c.toLowerCase(),text:c})),
+        (d.skills||[]).map(s=>h("span",{class:"tag as-written",text:s}))):null));
   }
 
   function render(){
@@ -69,6 +72,7 @@
       h("div",{class:"search"},icon(ICONS.search),search),
       typeChips.el,
       h("div",{class:"filter-row"},
+        sel("libCat","Category",[["","Any Category"],...TL.CATS.map(c=>[c,c])],"cat"),
         sel("libSkill","Skill",[["","Any Skill"],...skills.map(s=>[s,s])],"skill"),
         sel("libPlayers","Players",[["","Any Number Of Players"],...Array.from({length:20},(_,i)=>[String(i+1),"Works For "+TL.plural(i+1,"Player")])],"players"),
         sel("libLength","Length",LENGTHS,"max")));
@@ -79,7 +83,7 @@
   function renderList(){
     const list=document.getElementById("libList");if(!list)return;
     const all=TL.data.drills.slice().sort(TL.byName),shown=all.filter(d=>matches(d,f));
-    const filtered=f.q||f.type||f.skill||f.players||f.max;
+    const filtered=f.q||f.type||f.cat||f.skill||f.players||f.max;
     const count=document.getElementById("libCount");
     count.replaceChildren(filtered?`${shown.length} of ${all.length}`:TL.plural(all.length,"item"));
     if(filtered)count.append(h("button",{type:"button",class:"link-btn",id:"libClear",onclick:()=>{Object.keys(f).forEach(k=>f[k]="");render()}},"Clear Filters"));
@@ -93,6 +97,7 @@
     if(id&&!d){TL.toast("That item was deleted.");return}
     const name=h("input",{type:"text",value:d?.name||"",autocomplete:"off",maxlength:120,required:true,class:"as-written"});
     const type=TL.chips(TYPES,{value:d?.type||"Drill",name:"Type"});
+    const cats=TL.chips(TL.CATS,{value:d?.cats||[],multi:true,name:"Categories"});
     const skills=TL.chips(allSkills(),{value:d?.skills||[],multi:true,name:"Skills"});
     const newSkill=h("input",{type:"text",placeholder:"Add a skill",autocomplete:"off",maxlength:40,class:"as-written","aria-label":"New skill"});
     const addSkill=()=>{const v=newSkill.value.trim().replace(/\s+/g," ");if(!v)return;
@@ -118,7 +123,7 @@
       const n=name.value.trim();
       if(!n){err.textContent="Give it a name first.";name.focus();return}
       let a=pMin.value(),b=pMax.value();if(a&&b&&a>b)[a,b]=[b,a];
-      const item={...(d||{}),name:n,type:type.value(),skills:skills.value(),playersMin:a,playersMax:b,minutes:minutes.value(),
+      const item={...(d||{}),name:n,type:type.value(),cats:TL.CATS.filter(c=>cats.value().includes(c)),skills:skills.value(),playersMin:a,playersMax:b,minutes:minutes.value(),
         setup:setup.value.trim(),points:points.value.trim(),equipment:equipment.value.trim(),link:link.value.trim()};
       if(newSkill.value.trim()){addSkill();item.skills=skills.value()}
       const newId=TL.save("drills",item);
@@ -131,6 +136,7 @@
     const sheet=TL.sheet({title:d?"Edit Item":"Add To Library",wide:true,cls:"drill-sheet",body:h("div",{class:"form"},
       TL.field("Name",name),
       h("div",{class:"field"},h("span",{class:"label",text:"Type"}),type.el),
+      h("div",{class:"field"},h("span",{class:"label",text:"Categories"}),cats.el,h("p",{class:"hint",text:"Pick all that fit. Insights adds up practice time by these."})),
       h("div",{class:"field"},h("span",{class:"label",text:"Skills"}),skills.el,
         h("div",{class:"inline-add"},newSkill,h("button",{type:"button",class:"ghost",onclick:addSkill},"Add"))),
       h("div",{class:"field-row"},

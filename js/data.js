@@ -1,11 +1,12 @@
 /* Shared data and screen helpers for the tabs (classic script, runs after app.js and before the tab scripts).
    TL.data holds live copies of each Firestore collection once the owner is signed in:
-     TL.data.drills (Library), .practices (Plan), .notes (Notes), .boards (Board).
+     TL.data.drills (Library), .practices (Plan), .notes (Notes), .boards (Board), .templates (saved practices, in the Library),
+   .settings (one doc, "main": {season}, the current season, shared by both devices).
    After any change, a "tl:data" event fires on document with detail = the collection name.
    TL.save(col, obj) writes one item (obj.id, or a new id); TL.remove(col, item, label) deletes with an Undo toast.
    A later Games tab adds "games" to COLS and gets the same treatment. */
 (()=>{
-  const COLS=["drills","practices","notes","boards"];
+  const COLS=["drills","practices","notes","boards","templates","settings"];
   const data=TL.data={loaded:{}};
   COLS.forEach(c=>{data[c]=[]});
   let started=false;
@@ -164,6 +165,41 @@
     return d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+", "+d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})};
   TL.norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
   TL.byName=(a,b)=>(a.name||"").localeCompare(b.name||"",undefined,{sensitivity:"base"});
+
+  /* ---- Categories (fixed) ---- */
+  TL.CATS=["Physical","Technical","Tactical","Mental"];
+
+  /* ---- Seasons: stored as "fall-2026", shown as "Fall 26". In a year they run Winter, Spring, Summer, Fall. ---- */
+  const TERMS=["winter","spring","summer","fall"];
+  TL.TERMS=TERMS;
+  TL.seasonKey=(term,year)=>term+"-"+year;
+  TL.seasonParts=k=>{const m=/^(winter|spring|summer|fall)-(\d{4})$/.exec(k||"");return m?{term:m[1],year:+m[2]}:null};
+  TL.seasonLabel=k=>{const s=TL.seasonParts(k);return s?s.term[0].toUpperCase()+s.term.slice(1)+" "+String(s.year).slice(2):"No season"};
+  TL.seasonOrder=k=>{const s=TL.seasonParts(k);return s?s.year*4+TERMS.indexOf(s.term):-1};
+  /* Best guess from a date, for practices saved before seasons existed: Dec–Feb winter (December counts toward
+     the next year's winter), Mar–May spring, Jun–Aug summer, Sep–Nov fall. */
+  TL.seasonFromDate=d=>{if(!d)return null;const [y,m]=d.split("-").map(Number);
+    if(m===12)return TL.seasonKey("winter",y+1);
+    return TL.seasonKey(m<=2?"winter":m<=5?"spring":m<=8?"summer":"fall",y)};
+  TL.currentSeason=()=>TL.byId("settings","main")?.season||TL.seasonFromDate(TL.today());
+  TL.setSeason=k=>{const cur=TL.byId("settings","main")||{id:"main"};TL.save("settings",{...cur,season:k})};
+  TL.practiceSeason=p=>p.season||TL.seasonFromDate(p.date);
+  /* Season choices: two years back to four years ahead, plus any season already in use. Newest last. */
+  TL.seasonOptions=(...extra)=>{
+    const y=new Date().getFullYear(),keys=new Set();
+    for(let yr=y-2;yr<=y+4;yr++)TERMS.forEach(t=>keys.add(TL.seasonKey(t,yr)));
+    TL.data.practices.forEach(p=>{const k=TL.practiceSeason(p);if(k)keys.add(k)});
+    extra.filter(Boolean).forEach(k=>keys.add(k));
+    return [...keys].sort((a,b)=>TL.seasonOrder(a)-TL.seasonOrder(b));
+  };
+  TL.seasonSelect=(value,{id,label="Season",onChange}={})=>{
+    const sel=h("select",{id,"aria-label":label,class:"season-select",onchange:e=>onChange&&onChange(e.target.value)},
+      TL.seasonOptions(value).map(k=>h("option",{value:k,text:TL.seasonLabel(k),selected:k===value})));
+    return sel;
+  };
+  /* The tags a block counts toward: its Library item's tags if the item still exists, else the copy kept in the block. */
+  TL.blockTags=b=>{const d=b.drillId&&TL.byId("drills",b.drillId);
+    return {cats:(d?d.cats:b.cats)||[],skills:(d?d.skills:b.skills)||[]}};
 
   /* "Loading…" until the data has arrived; returns true while still waiting. */
   TL.waiting=(root,...cols)=>{

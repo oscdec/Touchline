@@ -2,13 +2,13 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** Yes, Round 2, step 2a (categories and seasons). Last updated 2026-12-01 00:04 EST (a Claude session is working; the 1:45 AM restart should stop if this is under 30 minutes old).
+**In progress:** Yes, Round 2, step 2b (saved practices in the Library). Last updated 2026-12-01 00:07 EST (a Claude session is working; the 1:45 AM restart should stop if this is under 30 minutes old).
 
 ## Round 2 (asked 2026-12-01, just after midnight)
 Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Mental**; items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
 
 Checklist (do in this order, ship each when its tests pass):
-- [ ] 2a. Categories on Library items; season picker at the top of Plan and a season on every practice
+- [x] 2a. Categories on Library items; season picker at the top of Plan and a season on every practice (live in touchline-v10)
 - [ ] 2b. Saved practices in the Library; Save To Library from Plan; load saved or past practices into Plan
 - [ ] 2c. Calendar of practices in Plan; tap one to see what you did
 - [ ] 2d. Insights tab (fifth tab), modeled on Resonant Golf's Insights
@@ -71,3 +71,12 @@ Data added: `drills.cats` (categories); `practices.season` ("fall-2026"), `pract
 - A new board left with nothing on it (no name, link, pieces or lines) isn't kept.
 - Switching to half pitch hides anything placed on the right half; switching back shows it again.
 - On a phone the tool row scrolls sideways (Run, Draw and Erase are off to the right).
+
+### Round 2: categories and seasons
+- Categories are fixed: **Physical, Technical, Tactical, Mental**, each with its own color. A Library item can have any number of them (and any number of skill tags). The Library can filter by category, and search finds them.
+- When an item goes into a practice, the block keeps a copy of its categories and skills, so history stays right even if the item is later deleted. While the item exists, its current tags are used (fixing a tag fixes history too).
+- Your own blocks (water break, scrimmage) have no categories; Insights counts them as "Not tagged".
+- **Current Season** sits at the top of the Plan tab (shown as "Fall 26"). It's saved to the cloud, so the iPad and phone share it. Choices run from two years back to four years ahead. Until you pick one, it's the season for today's date.
+- Every new practice gets the current season; each practice also has its own Season field to change.
+- Practices saved before seasons existed are placed by date: Dec–Feb winter (December counts toward the next year's winter, so Dec 2028 is Winter 29), Mar–May spring, Jun–Aug summer, Sep–Nov fall.
+- The Plan list shows the current season's practices, with an "All Seasons" switch.

@@ -71,7 +71,9 @@ with sync_playwright() as p:
 
     # 4. Reopen 10 minutes later the same day: no splash, last tab (Library).
     now = int(time.time() * 1000)
-    reopen(now - 10*60000)
+    # (just after midnight, "10 minutes ago" is yesterday, which rightly shows the crest; stay within today)
+    midnight = int(datetime.datetime.combine(datetime.date.today(), datetime.time()).timestamp() * 1000)
+    reopen(max(now - 10*60000, midnight + 1000))
     check("no splash after 10 min away", not pg.evaluate("document.documentElement.classList.contains('splash-on')"))
     check("reopens on last tab used", pg.evaluate("location.hash") == "#library")
 
