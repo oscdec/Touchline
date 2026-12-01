@@ -2,14 +2,14 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** Yes, Round 2, step 2b (saved practices in the Library). Last updated 2026-12-01 00:07 EST (a Claude session is working; the 1:45 AM restart should stop if this is under 30 minutes old).
+**In progress:** Yes, Round 2, step 2c (calendar). Last updated 2026-12-01 00:13 EST (a Claude session is working; the 1:45 AM restart should stop if this is under 30 minutes old).
 
 ## Round 2 (asked 2026-12-01, just after midnight)
 Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Mental**; items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
 
 Checklist (do in this order, ship each when its tests pass):
 - [x] 2a. Categories on Library items; season picker at the top of Plan and a season on every practice (live in touchline-v10)
-- [ ] 2b. Saved practices in the Library; Save To Library from Plan; load saved or past practices into Plan
+- [x] 2b. Saved practices in the Library; Save To Library from Plan; load saved or past practices into Plan (live in touchline-v11)
 - [ ] 2c. Calendar of practices in Plan; tap one to see what you did
 - [ ] 2d. Insights tab (fifth tab), modeled on Resonant Golf's Insights
 
@@ -80,3 +80,12 @@ Data added: `drills.cats` (categories); `practices.season` ("fall-2026"), `pract
 - Every new practice gets the current season; each practice also has its own Season field to change.
 - Practices saved before seasons existed are placed by date: Dec–Feb winter (December counts toward the next year's winter, so Dec 2028 is Winter 29), Mar–May spring, Jun–Aug summer, Sep–Nov fall.
 - The Plan list shows the current season's practices, with an "All Seasons" switch.
+
+### Round 2: saved practices and loading
+- The Library has two parts, switched at the top: **Drills, Exercises, Games** and **Saved Practices** (`#library/saved`).
+- A saved practice is a whole practice without a date: name, length, players, theme and its blocks (with their minutes and notes). It's edited with the same editor as Plan. "+ New" or "Build A Practice" starts one from scratch; one left completely empty isn't kept.
+- **Load Into Plan** (on each saved practice's card and inside it) asks where to put it: **a new practice** on a date you pick (today by default), or **an upcoming practice**: "Fill" if it's empty, or "Replace" / "Add To End" if it already has blocks. Then it opens that practice in Plan. Loading copies the blocks, so changing the practice afterwards never changes the saved one (and vice versa). "Replace" also takes the saved length, and the theme and players if the practice has none.
+- To tweak and load: open the saved practice, change it (changes are kept in the Library), then Load Into Plan. Or load first and tweak only that day's practice.
+- Inside a practice in Plan: **Load A Saved Or Past Practice** (next to Add From Library) lists saved practices and past practices (with blocks), searchable. If the practice already has blocks it asks Replace or Add To End.
+- **Save To Library** is on every practice (bookmark button at the top). Once a practice's date has come and it has blocks, a pink banner offers it ("Practice done? …"). The name defaults to the theme (or "Practice <date>"). After saving, the practice shows "In your Library as …" with a link; saving again offers **Update** (that saved copy) or **Save As New**.
+- Copy on a practice now puts the copy in the current season.

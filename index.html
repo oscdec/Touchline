@@ -58,8 +58,10 @@
   </main>
   <main class="view" data-tab="library" hidden>
     <div class="wrap">
-      <div class="view-head"><h2>Library</h2><button class="primary small" id="libAdd" type="button" hidden>+ Add</button></div>
+      <div class="view-head"><h2>Library</h2><button class="primary small" id="libAdd" type="button" hidden>+ Add</button><button class="primary small" id="savedAdd" type="button" hidden>+ New</button></div>
+      <nav class="seg lib-switch" aria-label="Library sections"><a href="#library" data-sub="">Drills, Exercises, Games</a><a href="#library/saved" data-sub="saved">Saved Practices</a></nav>
       <div id="libBody"></div>
+      <div id="savedBody" hidden></div>
     </div>
   </main>
   <main class="view" data-tab="board" hidden>
@@ -119,6 +121,7 @@
 <script src="js/data.js"></script>
 <script src="js/library.js"></script>
 <script src="js/plan.js"></script>
+<script src="js/saved.js"></script>
 <script src="js/notes.js"></script>
 <script src="js/board.js"></script>
 <script type="module" src="js/cloud.js" onerror="window.TL&&TL.cloudFailed()"></script>

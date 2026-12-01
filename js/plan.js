@@ -1,14 +1,17 @@
 /* Plan tab: practices. #plan lists them; #plan/<id> opens one to edit.
+   The same editor also edits saved practices in the Library (#library/saved/<id>), which have a name but no date.
    Firestore coaches/{uid}/practices, one document per practice:
    {date: "YYYY-MM-DD", season: "fall-2026", start: "HH:MM" or "", length: minutes, theme, players,
     blocks: [{id, drillId (Library item, or none), title, minutes, notes, cats, skills (copies of the item's tags)}],
     savedAs (saved-practice id, once saved to the Library), from ({kind:"template"|"practice", id}), createdAt, updatedAt}
+   Firestore coaches/{uid}/templates (saved practices): {name, length, theme, players, blocks, fromPractice, createdAt, updatedAt}
    The current season (TL.currentSeason) is picked at the top of the tab; the list shows that season, or all.
-   Changes save as you type. The Notes tab fills the side panel through TL.planNotesPanel(practice, el). */
+   Changes save as you type. The Notes tab fills the side panel through TL.planNotesPanel(practice, el).
+   TL.loadIntoPlan(kind, item) puts a saved or past practice into a new or upcoming practice. */
 (()=>{
   const {h,icon,ICONS}=TL;
-  const root=document.getElementById("planBody"),addBtn=document.getElementById("planAdd");
-  let cur=null,saveTimer=0,blocksEl=null,totalsEl=null,allSeasons=false;
+  const planRoot=document.getElementById("planBody"),addBtn=document.getElementById("planAdd");
+  let cur=null,curCol=null,root=null,saveTimer=0,blocksEl=null,totalsEl=null,allSeasons=false;
   const seasonBar=document.getElementById("seasonBar"),seasonPick=document.getElementById("seasonPick");
   function paintSeason(){
     const k=TL.currentSeason();
@@ -18,9 +21,19 @@
   seasonPick.addEventListener("change",()=>{TL.setSeason(seasonPick.value);TL.toast("Current season: "+TL.seasonLabel(seasonPick.value)+".")});
 
   const used=p=>(p.blocks||[]).reduce((s,b)=>s+(b.minutes||0),0);
+  TL.usedMinutes=used;
   TL.practiceLabel=p=>TL.dateLabel(p.date)+(p.theme?" · "+p.theme:"");
+  TL.templateName=t=>t.name||t.theme||"Untitled practice";
   TL.sortedPractices=()=>TL.data.practices.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.start||"").localeCompare(a.start||"")||(b.createdAt||0)-(a.createdAt||0));
-  const routeId=()=>{const [tab,id]=location.hash.slice(1).split("/");return tab==="plan"?id||null:undefined};
+  const blockId=()=>TL.newId().slice(0,10);
+  const copyBlocks=bs=>(bs||[]).map(b=>({...b,id:blockId()}));
+  /* Which editor the address asks for: {col, id} (id null = a list), or null for something else. */
+  function route(){
+    const [tab,a,b]=location.hash.slice(1).split("/");
+    if(tab==="plan")return {col:"practices",id:a||null};
+    if(tab==="library"&&a==="saved"&&b)return {col:"templates",id:b};
+    return null;
+  }
 
   /* ---- List ---- */
   function summary(p){
@@ -39,42 +52,149 @@
   }
   function renderList(){
     addBtn.hidden=true;
-    if(TL.waiting(root,"practices"))return;
+    if(TL.waiting(planRoot,"practices"))return;
     const every=TL.sortedPractices(),today=TL.today(),season=TL.currentSeason();
     const all=allSeasons?every:every.filter(p=>TL.practiceSeason(p)===season);
     addBtn.hidden=!every.length;
     const filterRow=every.length?h("div",{class:"list-tools"},
-      TL.chips([["season",TL.seasonLabel(season)],["all","All Seasons"]],{value:allSeasons?"all":"season",name:"Show",onChange:v=>{allSeasons=v==="all";renderList()}}).el):null;
+      TL.chips([["season",TL.seasonLabel(season)],["all","All Seasons"]],{value:allSeasons?"all":"season",name:"Show",onChange:v=>{allSeasons=v==="all";renderList()}}).el,
+      TL.planViewSwitch?TL.planViewSwitch():null):null;
+    if(TL.planCalendarShown&&TL.planCalendarShown()){TL.fill(planRoot,filterRow,TL.planCalendar(all));return}
     if(every.length&&!all.length){
-      TL.fill(root,filterRow,h("p",{class:"none",text:`No practices in ${TL.seasonLabel(season)} yet.`}),
+      TL.fill(planRoot,filterRow,h("p",{class:"none",text:`No practices in ${TL.seasonLabel(season)} yet.`}),
         h("button",{type:"button",class:"primary",id:"planAddSeason",onclick:newPractice},"Plan A Practice"));
       return;
     }
     if(!all.length){
-      root.replaceChildren(h("div",{class:"empty"},
+      TL.fill(planRoot,h("div",{class:"empty"},
         icon('<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h4M8 17h7"/>'),
         h("h3",{text:"No Practices Yet"}),
-        h("p",{text:"Set the date, length, theme and players expected, then fill time blocks from your Library. The minutes add up as you go."}),
+        h("p",{text:"Set the date, length, theme and players expected, then fill time blocks from your Library, or load a saved practice. The minutes add up as you go."}),
         h("button",{type:"button",class:"primary",id:"planAddFirst",onclick:newPractice},"Plan A Practice")));
       return;
     }
     const up=all.filter(p=>(p.date||"")>=today).reverse(),past=all.filter(p=>(p.date||"")<today);
-    TL.fill(root,filterRow,
+    TL.fill(planRoot,filterRow,
       up.length?h("section",{},h("h3",{class:"section-title",text:"Coming Up"}),h("ul",{class:"cards one-col",id:"planUpcoming"},up.map(pcard))):null,
       past.length?h("section",{},h("h3",{class:"section-title",text:"Past"}),h("ul",{class:"cards one-col",id:"planPast"},past.map(pcard))):null);
   }
+  TL.planRenderList=()=>{const r=route();if(r&&r.col==="practices"&&!r.id)renderList()};
 
-  function newPractice(){
+  function blankPractice(date){
     const last=TL.sortedPractices()[0];
-    open({id:TL.newId(),date:TL.today(),season:TL.currentSeason(),start:last?.start||"",length:last?.length||60,theme:"",players:last?.players||null,blocks:[]});
+    return {id:TL.newId(),date:date||TL.today(),season:TL.currentSeason(),start:last?.start||"",length:last?.length||60,theme:"",players:last?.players||null,blocks:[]};
   }
+  function newPractice(){open(blankPractice())}
+  TL.newPracticeOn=date=>open(blankPractice(date));
   /* Show a practice that was just made here (before the database has handed it back). */
-  function open(p){p.createdAt=Date.now();TL.save("practices",p);cur=JSON.parse(JSON.stringify(p));location.hash="plan/"+p.id}
+  function open(p){p.createdAt=Date.now();TL.save("practices",p);leave();cur=JSON.parse(JSON.stringify(p));curCol="practices";location.hash="plan/"+p.id}
   addBtn.addEventListener("click",newPractice);
 
-  /* ---- One practice ---- */
+  /* ---- Loading a saved or past practice ---- */
+  /* Put src's blocks into practice p. mode "replace" also fills length, and theme/players when p has none; "append" adds the blocks at the end. */
+  function apply(p,kind,src,mode){
+    if(mode==="append")p.blocks=(p.blocks||[]).concat(copyBlocks(src.blocks));
+    else{p.blocks=copyBlocks(src.blocks);if(src.length)p.length=src.length;if(!p.theme&&src.theme)p.theme=src.theme;if(!p.players&&src.players)p.players=src.players}
+    p.from={kind,id:src.id};
+  }
+  const srcName=(kind,s)=>kind==="template"?TL.templateName(s):TL.practiceLabel(s);
+  const srcMeta=s=>[TL.plural((s.blocks||[]).length,"block"),used(s)+" min"].join(" · ");
+  /* From the Library or the calendar: into a new practice, or into one that's coming up. */
+  TL.loadIntoPlan=(kind,src)=>{
+    flush();
+    const today=TL.today();
+    const date=h("input",{type:"date",value:today,id:"loadDate","aria-label":"Date for the new practice"});
+    const upcoming=TL.sortedPractices().filter(p=>(p.date||"")>=today&&p.id!==src.id).reverse();
+    const go=p=>{s.close();TL.save("practices",p);leave();cur=JSON.parse(JSON.stringify(p));curCol="practices";
+      location.hash="plan/"+p.id;TL.toast("Loaded “"+srcName(kind,src)+"”.")};
+    const s=TL.sheet({title:"Load Into Plan",cls:"load-sheet",body:h("div",{class:"form"},
+      h("p",{class:"as-written load-what"},h("strong",{text:srcName(kind,src)}),h("span",{class:"hint",text:" · "+srcMeta(src)})),
+      h("section",{class:"load-sec"},h("h3",{class:"side-title",text:"As A New Practice"}),
+        h("div",{class:"inline-add"},date,h("button",{type:"button",class:"primary",id:"loadNew",onclick:()=>{
+          const p=blankPractice(date.value||today);p.createdAt=Date.now();apply(p,kind,src,"replace");go(p)}},"Make Practice"))),
+      upcoming.length?h("section",{class:"load-sec"},h("h3",{class:"side-title",text:"Or Into One Coming Up"}),
+        h("ul",{class:"mini-list",id:"loadUpcoming"},upcoming.map(p=>h("li",{class:"load-row"},
+          h("span",{class:"as-written load-name"},TL.practiceLabel(p),h("span",{class:"hint",text:" · "+((p.blocks||[]).length?TL.plural(p.blocks.length,"block"):"empty")})),
+          (p.blocks||[]).length?[
+            h("button",{type:"button",class:"ghost","data-mode":"replace",onclick:()=>{const c=JSON.parse(JSON.stringify(p));apply(c,kind,src,"replace");go(c)}},"Replace"),
+            h("button",{type:"button",class:"ghost","data-mode":"append",onclick:()=>{const c=JSON.parse(JSON.stringify(p));apply(c,kind,src,"append");go(c)}},"Add To End")]:
+            h("button",{type:"button",class:"ghost","data-mode":"replace",onclick:()=>{const c=JSON.parse(JSON.stringify(p));apply(c,kind,src,"replace");go(c)}},"Fill"))))):null),
+      actions:[h("button",{type:"button",class:"ghost",onclick:()=>s.close()},"Cancel")]});
+  };
+  /* From inside a practice: pick a saved or past practice to load into this one. */
+  function loadFrom(){
+    let kind=TL.data.templates.length?"template":"practice",q="";
+    const list=h("ul",{class:"pick-list",id:"loadList"});
+    const tabs=TL.chips([["template","Saved Practices"],["practice","Past Practices"]],{value:kind,name:"Load from",onChange:v=>{kind=v;paint()}});
+    const search=h("input",{type:"search",placeholder:"Search","aria-label":"Search practices",oninput:e=>{q=e.target.value;paint()}});
+    const paint=()=>{
+      const items=kind==="template"?TL.data.templates.slice().sort((a,b)=>TL.templateName(a).localeCompare(TL.templateName(b))):
+        TL.sortedPractices().filter(p=>p.id!==cur.id&&(p.date||"")<=TL.today()&&(p.blocks||[]).length);
+      const words=TL.norm(q).split(/\s+/).filter(Boolean);
+      const shown=items.filter(s=>{const t=TL.norm(srcName(kind,s)+" "+(s.theme||"")+" "+(s.blocks||[]).map(b=>b.title).join(" "));return words.every(w=>t.includes(w))});
+      TL.fill(list,shown.map(s=>h("li",{},h("button",{type:"button",class:"pick as-written","data-id":s.id,onclick:()=>choose(s)},
+        h("span",{class:"pick-name",text:srcName(kind,s)}),h("span",{class:"hint",text:srcMeta(s)})))),
+        !shown.length?h("li",{class:"none",text:items.length?"Nothing matches.":kind==="template"?
+          "No saved practices yet. Use Save To Library on a practice, or build one in the Library.":"No past practices with blocks yet."}):null);
+    };
+    const choose=src=>{
+      const doIt=mode=>{apply(cur,kind,src,mode);sh.close();renderEditor(cur.id,"practices");saveSoon();TL.toast("Loaded “"+srcName(kind,src)+"”.")};
+      if(!cur.blocks.length){doIt("replace");return}
+      const c=TL.sheet({title:"This Practice Has Blocks",cls:"load-mode",body:h("p",{class:"as-written",text:`Replace its ${TL.plural(cur.blocks.length,"block")} with “${srcName(kind,src)}”, or add those blocks to the end?`}),
+        actions:[h("button",{type:"button",class:"ghost",onclick:()=>c.close()},"Cancel"),h("span",{class:"grow"}),
+          h("button",{type:"button",class:"ghost",id:"loadAppend",onclick:()=>{c.close();doIt("append")}},"Add To End"),
+          h("button",{type:"button",class:"primary",id:"loadReplace",onclick:()=>{c.close();doIt("replace")}},"Replace")]});
+    };
+    const sh=TL.sheet({title:"Load A Practice",wide:true,cls:"loadfrom-sheet",body:h("div",{class:"form"},tabs.el,h("div",{class:"search"},icon(ICONS.search),search),list),
+      actions:[h("span",{class:"grow"}),h("button",{type:"button",class:"ghost",onclick:()=>sh.close()},"Cancel")]});
+    paint();
+  }
+  /* Save the open practice to the Library as a saved practice (or update the one it was saved as). */
+  function saveToLibrary(){
+    flush();
+    const existing=cur.savedAs&&TL.byId("templates",cur.savedAs);
+    const name=h("input",{type:"text",class:"as-written",id:"saveName",value:existing?existing.name:(cur.theme||"Practice "+TL.dateLabel(cur.date)),autocomplete:"off",maxlength:120});
+    const p=cur;
+    const write=(id,keep)=>{
+      const t={...(keep||{}),id,name:name.value.trim()||TL.templateName(p),length:p.length||null,theme:p.theme||"",players:p.players||null,
+        blocks:copyBlocks(p.blocks),fromPractice:p.id};
+      TL.save("templates",t);s.close();
+      if(cur&&cur.id===p.id){cur.savedAs=id;saveSoon();paintSaved()}
+      TL.toast("Saved to your Library.",{action:"Open",onAction:()=>{location.hash="library/saved/"+id}});
+    };
+    const s=TL.sheet({title:existing?"Update In Library":"Save To Library",cls:"save-sheet",body:h("div",{class:"form"},
+      TL.field("Name",name,"The whole practice is saved: blocks, minutes, notes, length, theme and players."),
+      existing?h("p",{class:"hint",text:"It's already saved in your Library. Update that copy, or save this as a new one."}):null),
+      actions:[h("button",{type:"button",class:"ghost",onclick:()=>s.close()},"Cancel"),h("span",{class:"grow"}),
+        existing?h("button",{type:"button",class:"ghost",id:"saveAsNew",onclick:()=>write(TL.newId())},"Save As New"):null,
+        h("button",{type:"button",class:"primary",id:"saveConfirm",onclick:()=>write(existing?existing.id:TL.newId(),existing)},existing?"Update":"Save")]});
+    setTimeout(()=>name.select(),50);
+  }
+  let savedEl=null;
+  function paintSaved(){
+    if(!savedEl||!cur||curCol!=="practices")return;
+    const t=cur.savedAs&&TL.byId("templates",cur.savedAs);
+    const done=(cur.date||"")<=TL.today()&&cur.blocks.length;
+    TL.fill(savedEl,
+      t?h("p",{class:"saved-line as-written"},"In your Library as “"+TL.templateName(t)+"”. ",h("a",{class:"link-btn",href:"#library/saved/"+t.id},"Open")):
+      done?h("div",{class:"save-banner",id:"saveBanner"},h("span",{text:"Practice done? Save the whole thing to your Library to use again."}),
+        h("button",{type:"button",class:"primary small",onclick:saveToLibrary},"Save To Library")):null);
+  }
+
+  /* ---- One practice (or saved practice) ---- */
   function saveSoon(){clearTimeout(saveTimer);saveTimer=setTimeout(flush,500);paintTotals()}
-  function flush(){clearTimeout(saveTimer);saveTimer=0;if(cur)TL.save("practices",cur)}
+  function flush(){clearTimeout(saveTimer);saveTimer=0;if(cur&&curCol)TL.save(curCol,cur)}
+  function leave(){
+    if(cur){
+      /* a saved practice started from scratch and left with nothing in it isn't kept */
+      if(curCol==="templates"&&!cur.name&&!cur.theme&&!cur.blocks.length){clearTimeout(saveTimer);saveTimer=0;if(window.Cloud&&Cloud.user)Cloud.del("templates",cur.id)}
+      else flush();
+    }
+    /* clear the old editor away, so only one editor is ever on the page */
+    if(cur&&root&&root.contains(blocksEl))root.replaceChildren();
+    cur=null;curCol=null;blocksEl=totalsEl=savedEl=null;
+  }
+  TL.openNewTemplate=t=>{t.createdAt=Date.now();TL.save("templates",t);leave();cur=JSON.parse(JSON.stringify(t));curCol="templates";location.hash="library/saved/"+t.id};
   addEventListener("pagehide",flush);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&saveTimer)flush()});
 
@@ -121,12 +241,12 @@
   function renderBlocks(){
     if(!blocksEl)return;
     blocksEl.replaceChildren(...cur.blocks.map(blockEl));
-    if(!cur.blocks.length)blocksEl.append(h("li",{class:"none",text:"No blocks yet. Add from your Library, or add a block of your own (a water break, a scrimmage)."}));
-    paintTotals();
+    if(!cur.blocks.length)blocksEl.append(h("li",{class:"none",text:"No blocks yet. Add from your Library or add a block of your own (a water break, a scrimmage)"+(curCol==="practices"?", or load a saved or past practice.":".")}));
+    paintTotals();paintSaved();
   }
   const fromDrill=d=>({drillId:d.id,title:d.name||"",minutes:d.minutes||10,cats:d.cats||[],skills:d.skills||[]});
   TL.blockFromDrill=fromDrill;
-  function addBlock(b){cur.blocks.push({id:TL.newId().slice(0,10),title:"",minutes:10,notes:"",...b});renderBlocks();saveSoon()}
+  function addBlock(b){cur.blocks.push({id:blockId(),title:"",minutes:10,notes:"",...b});renderBlocks();saveSoon()}
 
   function picker(){
     let q="",type="",added=0;
@@ -159,78 +279,100 @@
     paint();
   }
 
-  function renderEditor(id){
-    addBtn.hidden=true;
-    if(TL.waiting(root,"practices","drills"))return;
-    if(!cur||cur.id!==id){
-      const p=TL.byId("practices",id);
-      if(!p){cur=null;root.replaceChildren(h("div",{class:"empty"},h("h3",{text:"Practice Not Found"}),
-        h("p",{text:"It may have been deleted."}),h("a",{class:"primary btn-link",href:"#plan"},"All Practices")));return}
-      cur=JSON.parse(JSON.stringify(p));cur.blocks=cur.blocks||[];
+  function renderEditor(id,col){
+    root=col==="templates"?document.getElementById("savedBody"):planRoot;
+    if(col==="practices")addBtn.hidden=true;
+    if(TL.waiting(root,col,"drills","templates"))return;
+    if(!cur||cur.id!==id||curCol!==col){
+      leave();
+      const p=TL.byId(col,id);
+      const back=col==="templates"?["#library/saved","Saved Practices"]:["#plan","All Practices"];
+      if(!p){TL.fill(root,h("div",{class:"empty"},h("h3",{text:col==="templates"?"Saved Practice Not Found":"Practice Not Found"}),
+        h("p",{text:"It may have been deleted."}),h("a",{class:"primary btn-link",href:back[0]},back[1])));return}
+      cur=JSON.parse(JSON.stringify(p));cur.blocks=cur.blocks||[];curCol=col;
     }
-    const p=cur;
-    const date=h("input",{type:"date",value:p.date||"",id:"pDate",onchange:e=>{p.date=e.target.value;titleEl.textContent=TL.dateLabel(p.date,{long:true});saveSoon()}});
-    const start=h("input",{type:"time",value:p.start||"",id:"pStart",onchange:e=>{p.start=e.target.value;saveSoon()}});
-    if(!p.season)p.season=TL.practiceSeason(p);
-    const season=TL.seasonSelect(p.season,{id:"pSeason",onChange:v=>{p.season=v;saveSoon()}});
+    const p=cur,isT=col==="templates";
     const length=TL.stepper({value:p.length,min:0,max:240,step:5,label:"Length in minutes",onChange:v=>{p.length=v;saveSoon()}});
     const players=TL.stepper({value:p.players,min:0,max:40,step:1,label:"Players expected",onChange:v=>{p.players=v||null;saveSoon()}});
     const theme=h("input",{type:"text",class:"as-written",value:p.theme||"",id:"pTheme",placeholder:"What this practice works on",autocomplete:"off",oninput:e=>{p.theme=e.target.value;saveSoon()}});
-    const titleEl=h("h3",{class:"editor-title",text:TL.dateLabel(p.date,{long:true})});
     totalsEl=h("div",{class:"totals",id:"planTotals",role:"status"});
     blocksEl=h("ol",{class:"blocks",id:"planBlocks"});
-    const side=h("aside",{class:"plan-side",id:"planSide"});
-    const copy=()=>{flush();const c=JSON.parse(JSON.stringify(cur));
-      c.id=TL.newId();c.date=TL.today();c.blocks=c.blocks.map(b=>({...b,id:TL.newId().slice(0,10)}));
-      open(c);TL.toast("Copied. You're now in the new practice.")};
-    const del=()=>{const gone=TL.byId("practices",cur.id)||cur;clearTimeout(saveTimer);saveTimer=0;cur=null;
-      TL.remove("practices",gone,"Practice");location.hash="plan"};
-
-    root.replaceChildren(
-      h("div",{class:"editor-bar"},
+    savedEl=isT?null:h("div",{class:"saved-slot",id:"savedSlot"});
+    let titleEl,top,bar,side=null;
+    if(isT){
+      const name=h("input",{type:"text",class:"as-written",id:"tName",value:p.name||"",placeholder:"Name this practice",autocomplete:"off",oninput:e=>{p.name=e.target.value;saveSoon()}});
+      const del=()=>{const gone=TL.byId("templates",cur.id)||cur;clearTimeout(saveTimer);saveTimer=0;cur=null;curCol=null;
+        TL.remove("templates",gone,"Saved practice");location.hash="library/saved"};
+      bar=h("div",{class:"editor-bar"},
+        h("a",{class:"ghost btn-link",href:"#library/saved",id:"planBack",onclick:flush},icon(ICONS.back),"Saved Practices"),
+        h("span",{class:"grow"}),
+        h("button",{type:"button",class:"primary",id:"tLoad",onclick:()=>{flush();TL.loadIntoPlan("template",cur)}},"Load Into Plan"),
+        h("button",{type:"button",class:"ghost danger",id:"planDelete","aria-label":"Delete saved practice",onclick:del},icon(ICONS.trash),h("span",{class:"lbl",text:"Delete"})));
+      titleEl=h("p",{class:"hint",text:"A saved practice. Changes here are kept in your Library; Load Into Plan puts a copy into a practice."});
+      top=h("div",{class:"panel form"},TL.field("Name",name),
+        h("div",{class:"field-row"},
+          h("div",{class:"field"},h("span",{class:"label",text:"Length (Min)"}),length.el),
+          h("div",{class:"field"},h("span",{class:"label",text:"Players Expected"}),players.el)),
+        TL.field("Theme",theme));
+    }else{
+      const date=h("input",{type:"date",value:p.date||"",id:"pDate",onchange:e=>{p.date=e.target.value;titleEl.textContent=TL.dateLabel(p.date,{long:true});saveSoon()}});
+      const start=h("input",{type:"time",value:p.start||"",id:"pStart",onchange:e=>{p.start=e.target.value;saveSoon()}});
+      if(!p.season)p.season=TL.practiceSeason(p);
+      const season=TL.seasonSelect(p.season,{id:"pSeason",onChange:v=>{p.season=v;saveSoon()}});
+      const copy=()=>{flush();const c=JSON.parse(JSON.stringify(cur));
+        c.id=TL.newId();c.date=TL.today();c.season=TL.currentSeason();c.blocks=copyBlocks(c.blocks);delete c.savedAs;
+        open(c);TL.toast("Copied. You're now in the new practice.")};
+      const del=()=>{const gone=TL.byId("practices",cur.id)||cur;clearTimeout(saveTimer);saveTimer=0;cur=null;curCol=null;
+        TL.remove("practices",gone,"Practice");location.hash="plan"};
+      bar=h("div",{class:"editor-bar"},
         h("a",{class:"ghost btn-link",href:"#plan",id:"planBack",onclick:flush},icon(ICONS.back),"All Practices"),
         h("span",{class:"grow"}),
+        h("button",{type:"button",class:"ghost",id:"planSave","aria-label":"Save to Library",onclick:saveToLibrary},icon('<path d="M6 4h12v17l-6-4-6 4z"/>'),h("span",{class:"lbl",text:"Save To Library"})),
         h("button",{type:"button",class:"ghost",id:"planCopy","aria-label":"Copy as a new practice",onclick:copy},icon(ICONS.copy),h("span",{class:"lbl",text:"Copy"})),
-        h("button",{type:"button",class:"ghost danger",id:"planDelete","aria-label":"Delete practice",onclick:del},icon(ICONS.trash),h("span",{class:"lbl",text:"Delete"}))),
-      h("div",{class:"plan-grid"},
+        h("button",{type:"button",class:"ghost danger",id:"planDelete","aria-label":"Delete practice",onclick:del},icon(ICONS.trash),h("span",{class:"lbl",text:"Delete"})));
+      titleEl=h("h3",{class:"editor-title",text:TL.dateLabel(p.date,{long:true})});
+      top=h("div",{class:"panel form"},
+        h("div",{class:"field-row three"},TL.field("Date",date),TL.field("Start Time",start),TL.field("Season",season)),
+        h("div",{class:"field-row"},
+          h("div",{class:"field"},h("span",{class:"label",text:"Length (Min)"}),length.el),
+          h("div",{class:"field"},h("span",{class:"label",text:"Players Expected"}),players.el)),
+        TL.field("Theme",theme));
+      side=h("aside",{class:"plan-side",id:"planSide"});
+    }
+    TL.fill(root,bar,
+      h("div",{class:"plan-grid"+(isT?" solo":"")},
         h("div",{class:"plan-main"},
-          titleEl,
-          h("div",{class:"panel form"},
-            h("div",{class:"field-row three"},TL.field("Date",date),TL.field("Start Time",start),TL.field("Season",season)),
-            h("div",{class:"field-row"},
-              h("div",{class:"field"},h("span",{class:"label",text:"Length (Min)"}),length.el),
-              h("div",{class:"field"},h("span",{class:"label",text:"Players Expected"}),players.el)),
-            TL.field("Theme",theme)),
-          totalsEl,
-          blocksEl,
+          titleEl,savedEl,top,totalsEl,blocksEl,
           h("div",{class:"add-row"},
             h("button",{type:"button",class:"primary",id:"planPick",onclick:picker},icon(ICONS.plus),"Add From Library"),
-            h("button",{type:"button",class:"ghost",id:"planOwn",onclick:()=>{addBlock({});const t=blocksEl.querySelectorAll(".block-title");t[t.length-1]?.focus()}},"Add Your Own Block"))),
+            h("button",{type:"button",class:"ghost",id:"planOwn",onclick:()=>{addBlock({});const t=blocksEl.querySelectorAll(".block-title");t[t.length-1]?.focus()}},"Add Your Own Block"),
+            isT?null:h("button",{type:"button",class:"ghost",id:"planLoad",onclick:loadFrom},"Load A Saved Or Past Practice"))),
         side));
     renderBlocks();
-    if(TL.planNotesPanel)TL.planNotesPanel(cur,side);else side.remove();
+    if(side){if(TL.planNotesPanel)TL.planNotesPanel(cur,side);else side.remove()}
   }
 
   function render(){
     paintSeason();
-    const id=routeId();
-    if(id===undefined){flush();return}           // another tab
-    if(id){renderEditor(id);return}
-    if(cur){flush();cur=null}
-    blocksEl=totalsEl=null;renderList();
+    const r=route();
+    if(!r){leave();return}                      // another tab
+    if(r.id){renderEditor(r.id,r.col);return}
+    if(r.col==="practices"){leave();renderList()}
   }
+  TL.planEditorOpen=()=>!!cur;
   window.addEventListener("hashchange",render);
   document.addEventListener("tl:data",e=>{
-    const id=routeId();
-    if(id===undefined)return;
-    if(e.detail==="settings"||e.detail==="practices")paintSeason();
-    if(!id){if(e.detail==="practices"||e.detail==="settings")renderList();return}
-    if(e.detail==="practices"&&!TL.byId("practices",id)&&!saveTimer){
+    const r=route();
+    if(!r)return;
+    if(r.col==="practices"&&(e.detail==="settings"||e.detail==="practices"))paintSeason();
+    if(!r.id){if(r.col==="practices"&&["practices","settings","templates"].includes(e.detail))renderList();return}
+    if(e.detail===r.col&&cur&&!TL.byId(r.col,r.id)&&!saveTimer&&Date.now()-(cur.createdAt||0)>3000){
       /* deleted on the other device */
-      cur=null;renderEditor(id);return}
-    if(!cur){renderEditor(id);return}
+      cur=null;curCol=null;renderEditor(r.id,r.col);return}
+    if(!cur){renderEditor(r.id,r.col);return}
+    if(e.detail==="templates")paintSaved();
     if(e.detail==="drills"&&!root.contains(document.activeElement))renderBlocks();
   });
-  TL.planRefresh=()=>{if(cur&&TL.planNotesPanel){const side=document.getElementById("planSide");if(side)TL.planNotesPanel(cur,side)}};
+  TL.planRefresh=()=>{if(cur&&curCol==="practices"&&TL.planNotesPanel){const side=document.getElementById("planSide");if(side)TL.planNotesPanel(cur,side)}};
   render();
 })();
