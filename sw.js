@@ -4,7 +4,7 @@
    Firestore data is not handled here: Firestore keeps its own copy on the device.
    Bump VERSION on every release, and add any new app file to APP.
    Icons: home screens keep the icon they were given, so a changed icon gets a new file name (icon-180-v4.png …). */
-const VERSION="touchline-v13";
+const VERSION="touchline-v14";
 const APP=["./","index.html","css/app.css","css/federo.woff2","js/app.js","js/data.js","js/library.js","js/plan.js","js/saved.js","js/calendar.js","js/notes.js","js/board.js","js/insights.js","js/cloud.js","js/firebase-config.js",
   "img/crest.svg","manifest-v4.webmanifest","icons/icon-180-v3.png","icons/icon-192-v3.png","icons/icon-512-v3.png","icons/maskable-512-v3.png"];
 const SDK=["firebase-app.js","firebase-auth.js","firebase-firestore.js"].map(f=>"https://www.gstatic.com/firebasejs/13.4.0/"+f);
