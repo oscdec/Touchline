@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Touchline Football</title>
+<meta name="application-name" content="Touchline Football">
+<meta name="apple-mobile-web-app-title" content="Touchline">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Practice planning for my 8U team.">
+<meta name="theme-color" content="#24124A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="css/federo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+<script>
+/* Decide before the first paint whether today's open starts on the crest, and which tab to show. */
+(function(){
+  var s={};try{s=JSON.parse(localStorage.getItem("tl.settings")||"{}")}catch(e){}
+  var hours=s.splashHours||3,last=+localStorage.getItem("tl.lastActive")||0,now=Date.now();
+  var newDay=!last||new Date(last).toDateString()!==new Date(now).toDateString();
+  if(newDay||now-last>=hours*3600000)document.documentElement.classList.add("splash-on");
+})();
+</script>
+</head>
+<body>
+  <div id="splash" aria-hidden="true"><img src="img/crest.svg" alt=""></div>
+
+  <section id="gate" hidden aria-labelledby="gateTitle">
+    <div class="gate-card">
+      <img class="gate-crest" src="img/crest.svg" alt="Touchline Football crest">
+      <h1 id="gateTitle">Touchline Football</h1>
+      <p class="gate-msg" id="gateMsg">Sign in with your Google account to load your practices, drills and notes.</p>
+      <button class="primary" id="signIn" type="button">Sign In With Google</button>
+      <button class="ghost" id="signOutGate" type="button" hidden>Use A Different Account</button>
+    </div>
+  </section>
+
+  <header class="brand">
+    <img src="icons/icon-192.png" alt="" width="28" height="28">
+    <span class="brand-name">Touchline Football</span>
+    <button class="acct" id="acctBtn" type="button" aria-label="Account and settings" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+      <i class="dot" id="syncDot"></i>
+    </button>
+  </header>
+
+  <main class="view" data-tab="plan" hidden>
+    <div class="wrap">
+      <h2>Plan</h2>
+      <div class="empty">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h4M8 17h7"/></svg>
+        <h3>Build The Next Practice</h3>
+        <p>Set the date, length, theme and players expected, then fill time blocks from the Library. The minutes add up as you go.</p>
+        <p class="soon">Coming soon</p>
+      </div>
+    </div>
+  </main>
+  <main class="view" data-tab="library" hidden>
+    <div class="wrap">
+      <h2>Library</h2>
+      <div class="empty">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM11 4h4v16h-4z"/><path d="M17 5l3 .8-3.6 14.4-3-.8"/></svg>
+        <h3>Drills, Exercises And Games</h3>
+        <p>Every activity you run, tagged by type, skill, players and duration, so you can search and drop them into a plan.</p>
+        <p class="soon">Coming next</p>
+      </div>
+    </div>
+  </main>
+  <main class="view" data-tab="board" hidden>
+    <div class="wrap">
+      <h2>Board</h2>
+      <div class="empty">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16"/><circle cx="12" cy="12" r="3"/></svg>
+        <h3>Draw It Out</h3>
+        <p>A full or half pitch from above. Draw runs and passes, drag players and the ball, and save boards to go with your drills.</p>
+        <p class="soon">Coming soon</p>
+      </div>
+    </div>
+  </main>
+  <main class="view" data-tab="notes" hidden>
+    <div class="wrap">
+      <h2>Notes</h2>
+      <div class="empty">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 19h4"/></svg>
+        <h3>After Practice</h3>
+        <p>Quick notes tied to each practice. They show up beside the planner when you build the next one.</p>
+        <p class="soon">Coming soon</p>
+      </div>
+    </div>
+  </main>
+
+  <nav class="tabs" aria-label="Sections">
+    <a class="tab" href="#plan" data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plan</a>
+    <a class="tab" href="#library" data-tab="library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM11 4h4v16h-4z"/><path d="M17 5l3 .8-3.6 14.4-3-.8"/></svg>Library</a>
+    <a class="tab" href="#board" data-tab="board"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16"/><circle cx="12" cy="12" r="3"/></svg>Board</a>
+    <a class="tab" href="#notes" data-tab="notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 19h4"/></svg>Notes</a>
+  </nav>
+
+  <dialog id="acct" aria-labelledby="acctTitle">
+    <form method="dialog" class="sheet">
+      <h2 id="acctTitle">Settings</h2>
+      <div class="row-item">
+        <div><div class="label">Signed In As</div><div id="acctEmail">Not signed in</div></div>
+      </div>
+      <div class="row-item">
+        <div><div class="label">Cloud</div><div id="acctSync">Connecting…</div></div>
+      </div>
+      <div class="row-item">
+        <div>
+          <label class="label" for="splashHours">Show The Crest Again After</label>
+          <select id="splashHours">
+            <option value="1">1 hour away</option>
+            <option value="2">2 hours away</option>
+            <option value="3">3 hours away</option>
+            <option value="6">6 hours away</option>
+            <option value="12">12 hours away</option>
+          </select>
+          <p class="hint">It always shows the first time you open the app each day.</p>
+        </div>
+      </div>
+      <div class="row-item" id="installRow" hidden>
+        <div><div class="label">Home Screen</div><p class="hint" id="installHint"></p></div>
+        <button class="ghost" id="installBtn" type="button" hidden>Install</button>
+      </div>
+      <div class="sheet-actions">
+        <button class="ghost" id="signOut" type="button" hidden>Sign Out</button>
+        <button class="primary" value="close">Done</button>
+      </div>
+    </form>
+  </dialog>
+
+<script src="js/app.js"></script>
+<script type="module" src="js/cloud.js" onerror="window.TL&&TL.cloudFailed()"></script>
+</body>
+</html>

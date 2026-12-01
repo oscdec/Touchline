@@ -1,0 +1,26 @@
+# Touchline Football: notes for Claude
+
+The app is named **Touchline Football** inside the app (title, header) and **Touchline** on the home screen (`short_name`). Practice planning for Kyle's 8U team, one user, used on an iPad (Safari, home screen) and an Android phone (Chrome). Hosted on GitHub Pages from `main`, at https://oscdec.github.io/Touchline/. Modeled on the Resonant Golf app (oscdec/Golf-App). The owner is not a developer: explain in plain words, and never ask him to run commands.
+
+## Structure
+- `index.html`: app shell. Each tab is a `<main class="view" data-tab="...">`; the bottom nav switches tabs by `#hash` (first part before `/`). Also holds the crest splash (`#splash`), the sign-in gate (`#gate`) and the Settings sheet (`<dialog id="acct">`). An inline script in `<head>` decides before the first paint whether the splash shows.
+- `css/app.css`: all styles. Colors and fonts are tokens on `:root`, with dark-mode overrides. `css/federo.woff2` is the self-hosted display font (OFL).
+- `js/app.js` (classic script, runs first): tabs, splash timing, Settings sheet, install prompt, service worker registration. Defines `window.TL` hooks (`showGate`, `hideGate`, `setUser`, `setSync`, `cloudFailed`) that cloud.js calls.
+- `js/cloud.js` (module): Firebase Auth (Google) and Firestore with persistent offline cache. Exposes `window.Cloud`: `Cloud.ready` (resolves with `{user, db}` once the owner is signed in), `Cloud.col(name)`, `Cloud.ref(name, id)`. Firebase SDK is loaded from gstatic at a pinned version (13.4.0); to upgrade, change it in cloud.js and sw.js together.
+- `js/firebase-config.js`: Firebase web config and `OWNER_EMAIL`.
+- `sw.js`: offline cache. App files network-first; Firebase SDK cache-first. Firestore data is not handled by the service worker.
+- `img/crest.svg`: B2 Corner Flag crest with the lettering converted to shapes (no font needed). `icons/`: app icons exported from `icons/icon.svg` (Flag & Arcs).
+- `tests/`: Playwright browser tests for Claude (see tests/README.md); not loaded by the app. Run them before every release.
+- Add each new tab as its own `js/<tab>.js`.
+
+## Rules
+- **Bump `VERSION` in `sw.js` on every release**, and add any new file to its `APP` list.
+- No build step and no frameworks. Plain HTML, CSS and JS so the files deploy as-is.
+- Relative paths only (the site lives under `/Touchline/`).
+- Synced data goes in Firestore under `coaches/{uid}/<collection>` via `Cloud.col`/`Cloud.ref`. Planned collections: `drills` (Library), `practices` (Plan), `notes`, `boards`, later `games`. Device-only preferences go in localStorage under `tl.` keys: `tl.tab` (last tab), `tl.lastActive` (for the splash), `tl.settings` ({splashHours}).
+- Security: Firestore rules allow reads and writes only for the owner's account (phase 1: verified Google email kyleoday@gmail.com; phase 2 after his first sign-in: his UID). The app also checks `OWNER_EMAIL` and shows "Touchline is private" for any other account. The GitHub Pages domain `oscdec.github.io` must stay in Firebase Authentication → Settings → Authorized domains.
+- Splash: the crest shows the first time the app is opened each day, and again when it comes back after being away `splashHours` (default 3, set in Settings). Otherwise it opens straight to the last tab used. Tap skips it.
+- Palette "Sunset Kickoff": violet #24124A, coral #EF8A5F, pink #F7B6D2, muted violet #5B3A86, cream #FFF4EC. Coral is under 3:1 on cream, so in light mode it is decoration only; text uses `--accent-ink`.
+- Title Case for buttons, headings and labels; sentences and the user's own text stay as written.
+- Touch targets at least 44 px; it is used one-handed at the field.
+- The project plan lives in the claude.ai Soccer Coaching project (`claude/touchline-app-plan.md`). Update it at the end of each session.
