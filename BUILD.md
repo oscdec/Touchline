@@ -2,7 +2,18 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** No. All four tabs done; last updated 2026-11-30 23:22 EST.
+**In progress:** Yes, Round 2, step 2a (categories and seasons). Last updated 2026-12-01 00:04 EST (a Claude session is working; the 1:45 AM restart should stop if this is under 30 minutes old).
+
+## Round 2 (asked 2026-12-01, just after midnight)
+Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Mental**; items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
+
+Checklist (do in this order, ship each when its tests pass):
+- [ ] 2a. Categories on Library items; season picker at the top of Plan and a season on every practice
+- [ ] 2b. Saved practices in the Library; Save To Library from Plan; load saved or past practices into Plan
+- [ ] 2c. Calendar of practices in Plan; tap one to see what you did
+- [ ] 2d. Insights tab (fifth tab), modeled on Resonant Golf's Insights
+
+Data added: `drills.cats` (categories); `practices.season` ("fall-2026"), `practices.savedAs` (saved-practice id), `practices.from` (where it was loaded from); each block keeps a copy of its item's `cats` and `skills`; new collection `templates` (saved practices: name, length, theme, players, blocks, fromPractice); new collection `settings`, doc `main` ({season}: the current season, synced between devices).
 
 ## Ground rules from Kyle
 - **No content.** Do not add any drills, exercises, practice games, sample practices, sample notes or other example content. Build only the app pages; every tab starts empty with clear ways for Kyle to add his own.
