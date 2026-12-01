@@ -14,7 +14,7 @@ with sync_playwright() as p:
                    TL.save('drills',{name:'Test Drill B',type:'Game',minutes:20,cats:['Tactical','Mental']})""")
     pg.wait_for_timeout(200)
     check("Library has the two-part switch", pg.locator(".lib-switch a").count() == 2)
-    pg.click(".lib-switch a[data-sub=saved]"); pg.wait_for_function("location.hash==='#library/saved'")
+    pg.click(".lib-switch a[data-sub=saved]"); pg.wait_for_selector("#savedAddFirst")
     check("saved practices start empty", pg.evaluate("TL.data.templates.length") == 0 and pg.is_visible("#savedAddFirst"))
     check("drills list hidden in saved section", pg.is_hidden("#libBody") and pg.is_hidden("#libAdd"))
     pg.screenshot(path=str(SHOTS / "r2b-01-saved-empty.png"))

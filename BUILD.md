@@ -2,7 +2,7 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** Yes, Round 2, step 2d (Insights). Last updated 2026-12-01 00:16 EST (a Claude session is working; the 1:45 AM restart should stop if this is under 30 minutes old).
+**In progress:** Yes, Round 2, step 2e (bigger Board pitch, Dribble tool). Last updated 2026-12-01 00:22 EST (a Claude session is working; the 1:45 AM restart should stop if this is under 30 minutes old).
 
 ## Round 2 (asked 2026-12-01, just after midnight)
 Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Mental**; items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
@@ -11,7 +11,7 @@ Checklist (do in this order, ship each when its tests pass):
 - [x] 2a. Categories on Library items; season picker at the top of Plan and a season on every practice (live in touchline-v10)
 - [x] 2b. Saved practices in the Library; Save To Library from Plan; load saved or past practices into Plan (live in touchline-v11)
 - [x] 2c. Calendar of practices in Plan; tap one to see what you did (live in touchline-v12)
-- [ ] 2d. Insights tab (fifth tab), modeled on Resonant Golf's Insights
+- [x] 2d. Insights tab (fifth tab), modeled on Resonant Golf's Insights (live in touchline-v13)
 - [ ] 2e. Board (asked 00:13): make the pitch take up much more of the page, big enough for the kids to see; add a **Dribble** tool
 
 Data added: `drills.cats` (categories); `practices.season` ("fall-2026"), `practices.savedAs` (saved-practice id), `practices.from` (where it was loaded from); each block keeps a copy of its item's `cats` and `skills`; new collection `templates` (saved practices: name, length, theme, players, blocks, fromPractice); new collection `settings`, doc `main` ({season}: the current season, synced between devices).
@@ -98,3 +98,12 @@ Data added: `drills.cats` (categories); `practices.season` ("fall-2026"), `pract
 - Under the grid: a one-line month summary and a list of that month's practices.
 - **What We Did** (tapping a practice): season, start, minutes, players, theme, a bar of minutes by category, every block with times, tags and notes, and that practice's notes. Buttons: Open In Plan, Load Into Plan (new practice or one coming up), and Save To Library (once the date has come).
 - Category minutes: a block with several categories shares its minutes evenly between them (20 min Technical + Physical = 10 each), so the parts always add up to the practice's minutes. Blocks with no category count as "Not tagged".
+
+### Round 2: Insights
+- A **fifth tab, Insights**, after Notes (the bottom bar now has five tabs).
+- Like Resonant Golf's: one row of time-frame buttons at the top that scopes everything below: **Season** (with a season picker; the current season by default), **4 Weeks**, **3 Months**, **12 Months**, **All Time**. The choice is kept on each device.
+- Only practices whose date has come count (planned future ones don't).
+- Cards: totals (practices, practice time, average length, average players); **Time By Category** (minutes and share for Physical, Technical, Tactical, Mental, plus Not tagged); **Category Mix Over Time** (stacked bars per week, Sunday to Saturday, or per month for 12 months / long seasons / all time; tap a bar for its numbers); **Time By Skill** (top 12); **Most Used From The Library** (top 10, by number of practices, with minutes).
+- Category minutes are shared evenly between a block's categories (so they add to 100%); skill minutes give a block's full minutes to each of its skills (so skills can add to more than 100%).
+- Every card has "Show numbers" with the full table.
+- Category colors (green, blue, rose, gold; brighter in dark mode) were checked with a color-blindness and contrast validator. Tags now show a colored dot with normal text, which reads better than colored pills.

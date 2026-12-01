@@ -1,6 +1,6 @@
 /* App shell: tabs, crest splash, settings sheet, offline support, install. Runs before cloud.js. */
 (()=>{
-  const TABS=["plan","library","board","notes"];
+  const TABS=["plan","library","board","notes","insights"];
   const KEY_TAB="tl.tab",KEY_LAST="tl.lastActive",KEY_SET="tl.settings";
   const $=id=>document.getElementById(id);
 

@@ -77,11 +77,19 @@
     </div>
   </main>
 
+  <main class="view" data-tab="insights" hidden>
+    <div class="wrap">
+      <div class="view-head"><h2>Insights</h2></div>
+      <div id="insightsBody" class="i-root"></div>
+    </div>
+  </main>
+
   <nav class="tabs" aria-label="Sections">
     <a class="tab" href="#plan" data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plan</a>
     <a class="tab" href="#library" data-tab="library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM11 4h4v16h-4z"/><path d="M17 5l3 .8-3.6 14.4-3-.8"/></svg>Library</a>
     <a class="tab" href="#board" data-tab="board"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1"/><path d="M12 4v16"/><circle cx="12" cy="12" r="3"/></svg>Board</a>
     <a class="tab" href="#notes" data-tab="notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 19h4"/></svg>Notes</a>
+    <a class="tab" href="#insights" data-tab="insights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Insights</a>
   </nav>
 
   <dialog id="acct" aria-labelledby="acctTitle">
@@ -125,6 +133,7 @@
 <script src="js/calendar.js"></script>
 <script src="js/notes.js"></script>
 <script src="js/board.js"></script>
+<script src="js/insights.js"></script>
 <script type="module" src="js/cloud.js" onerror="window.TL&&TL.cloudFailed()"></script>
 </body>
 </html>
