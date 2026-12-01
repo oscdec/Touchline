@@ -3,7 +3,7 @@
    Firestore coaches/{uid}/practices, one document per practice:
    {date: "YYYY-MM-DD", season: "winter-2026", start: "HH:MM" or "", length: minutes, theme, players,
     blocks: [{id, drillId (Library item, or none), title, minutes, notes, cats, skills (copies of the item's tags)}],
-    savedAs (saved-practice id, once saved to the Library), from ({kind:"template"|"practice", id}), createdAt, updatedAt}
+    locked (true: the plan can't be changed until unlocked), savedAs (saved-practice id, once saved to the Library), from ({kind:"template"|"practice", id}), createdAt, updatedAt}
    Firestore coaches/{uid}/templates (saved practices): {name, length, theme, players, blocks, fromPractice, createdAt, updatedAt}
    The current season (TL.currentSeason) is picked at the top of the tab; the list shows that season, or all.
    Changes save as you type. The Notes tab fills the side panel through TL.planNotesPanel(practice, el).
@@ -26,7 +26,11 @@
   TL.templateName=t=>t.name||t.theme||"Untitled practice";
   TL.sortedPractices=()=>TL.data.practices.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.start||"").localeCompare(a.start||"")||(b.createdAt||0)-(a.createdAt||0));
   const blockId=()=>TL.newId().slice(0,10);
-  const copyBlocks=bs=>(bs||[]).map(b=>({...b,id:blockId()}));
+  const LOCK='<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+        UNLOCK='<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>';
+  TL.ICONS.lock=LOCK;
+  /* copies of blocks for a new practice or a saved one: new ids, and no times from a past run */
+  const copyBlocks=bs=>(bs||[]).map(b=>{const c={...b,id:blockId()};delete c.actualSec;delete c.extraSec;return c});
   /* Which editor the address asks for: {col, id} (id null = a list), or null for something else. */
   function route(){
     const [tab,a,b]=location.hash.slice(1).split("/");
@@ -45,7 +49,8 @@
     const u=used(p),over=p.length&&u>p.length;
     return h("li",{},h("button",{type:"button",class:"card practice-card","data-id":p.id,onclick:()=>{location.hash="plan/"+p.id}},
       h("div",{class:"card-top"},h("span",{class:"card-title",text:TL.dateLabel(p.date,{long:true})}),
-        p.date===TL.today()?h("span",{class:"pill",text:"Today"}):null),
+        h("span",{class:"pills"},p.locked?h("span",{class:"pill pill-lock",title:"Locked"},icon(LOCK),"Locked"):null,
+          p.date===TL.today()?h("span",{class:"pill",text:"Today"}):null)),
       p.theme?h("div",{class:"as-written theme",text:p.theme}):null,
       h("div",{class:"card-meta"},allSeasons?h("span",{class:"season-tag",text:TL.seasonLabel(TL.practiceSeason(p))}):null,h("span",{class:over?"over":"",text:summary(p)})),
       p.length?h("div",{class:"bar small"},h("i",{style:`width:${Math.min(100,u/p.length*100)}%`,class:over?"over":""})):null));
@@ -121,7 +126,7 @@
       upcoming.length?h("section",{class:"load-sec"},h("h3",{class:"side-title",text:"Or Into One Coming Up"}),
         h("ul",{class:"mini-list",id:"loadUpcoming"},upcoming.map(p=>h("li",{class:"load-row"},
           h("span",{class:"as-written load-name"},TL.practiceLabel(p),h("span",{class:"hint",text:" · "+((p.blocks||[]).length?TL.plural(p.blocks.length,"block"):"empty")})),
-          (p.blocks||[]).length?[
+          p.locked?h("span",{class:"hint locked-note"},icon(LOCK),"Locked"):(p.blocks||[]).length?[
             h("button",{type:"button",class:"ghost","data-mode":"replace",onclick:()=>{const c=JSON.parse(JSON.stringify(p));apply(c,kind,src,"replace");go(c)}},"Replace"),
             h("button",{type:"button",class:"ghost","data-mode":"append",onclick:()=>{const c=JSON.parse(JSON.stringify(p));apply(c,kind,src,"append");go(c)}},"Add To End")]:
             h("button",{type:"button",class:"ghost","data-mode":"replace",onclick:()=>{const c=JSON.parse(JSON.stringify(p));apply(c,kind,src,"replace");go(c)}},"Fill"))))):null),
@@ -251,7 +256,14 @@
     if(!blocksEl)return;
     blocksEl.replaceChildren(...cur.blocks.map(blockEl));
     if(!cur.blocks.length)blocksEl.append(h("li",{class:"none",text:"No blocks yet. Add from your Library or add a block of your own (a water break, a scrimmage)"+(curCol==="practices"?", or load a saved or past practice.":".")}));
-    paintTotals();paintSaved();
+    paintTotals();paintSaved();applyLock();
+  }
+  /* A locked practice: every planning control is switched off (the timer, notes, Copy and Save To Library still work). */
+  function applyLock(){
+    if(!cur||curCol!=="practices"||!cur.locked||!root)return;
+    const main=root.querySelector(".plan-main");if(!main)return;
+    main.querySelectorAll(".panel.form input,.panel.form select,.panel.form textarea,.panel.form button,#planBlocks input,#planBlocks textarea,#planBlocks button:not(.link-btn),.add-row button")
+      .forEach(e=>{e.disabled=true});
   }
   const fromDrill=d=>({drillId:d.id,title:d.name||"",minutes:d.minutes||10,cats:d.cats||[],skills:d.skills||[]});
   TL.blockFromDrill=fromDrill;
@@ -329,7 +341,7 @@
       if(!p.season)p.season=TL.practiceSeason(p);
       const season=TL.seasonSelect(p.season,{id:"pSeason",onChange:v=>{p.season=v;saveSoon()}});
       const copy=()=>{flush();const c=JSON.parse(JSON.stringify(cur));
-        c.id=TL.newId();c.date=TL.today();c.season=TL.currentSeason();c.blocks=copyBlocks(c.blocks);delete c.savedAs;
+        c.id=TL.newId();c.date=TL.today();c.season=TL.currentSeason();c.blocks=copyBlocks(c.blocks);delete c.savedAs;delete c.locked;delete c.run;
         open(c);TL.toast("Copied. You're now in the new practice.")};
       const del=()=>{const gone=TL.byId("practices",cur.id)||cur;clearTimeout(saveTimer);saveTimer=0;cur=null;curCol=null;
         TL.remove("practices",gone,"Practice");location.hash="plan"};
@@ -338,7 +350,11 @@
         h("span",{class:"grow"}),
         h("button",{type:"button",class:"ghost",id:"planSave","aria-label":"Save to Library",onclick:()=>saveToLibrary()},icon('<path d="M6 4h12v17l-6-4-6 4z"/>'),h("span",{class:"lbl",text:"Save To Library"})),
         h("button",{type:"button",class:"ghost",id:"planCopy","aria-label":"Copy as a new practice",onclick:copy},icon(ICONS.copy),h("span",{class:"lbl",text:"Copy"})),
-        h("button",{type:"button",class:"ghost danger",id:"planDelete","aria-label":"Delete practice",onclick:del},icon(ICONS.trash),h("span",{class:"lbl",text:"Delete"})));
+        h("button",{type:"button",class:"ghost lock-btn",id:"planLock","aria-pressed":p.locked?"true":"false","aria-label":p.locked?"Unlock practice":"Lock practice",
+          onclick:()=>{cur.locked=!cur.locked;if(!cur.locked)delete cur.locked;flush();renderEditor(cur.id,"practices");
+            TL.toast(cur.locked?"Locked. The plan can't be changed until you unlock it.":"Unlocked. You can change the plan again.")}},
+          icon(p.locked?LOCK:UNLOCK),h("span",{class:"lbl",text:p.locked?"Unlock":"Lock"})),
+        p.locked?null:h("button",{type:"button",class:"ghost danger",id:"planDelete","aria-label":"Delete practice",onclick:del},icon(ICONS.trash),h("span",{class:"lbl",text:"Delete"})));
       titleEl=h("h3",{class:"editor-title",text:TL.dateLabel(p.date,{long:true})});
       top=h("div",{class:"panel form"},
         h("div",{class:"field-row three"},TL.field("Date",date),TL.field("Start Time",start),TL.field("Season",season)),
@@ -358,8 +374,11 @@
         h("button",{type:"button",class:"primary big",id:"planStart",disabled:!p.blocks.length,onclick:()=>startRun(true)},icon('<path d="M8 5v14l11-7z"/>'),"Start Practice"),
         !r&&!p.blocks.length?h("span",{class:"hint",text:"Add blocks, then start the timer at practice."}):null);
     }
-    TL.fill(root,bar,
-      h("div",{class:"plan-grid"+(isT?" solo":"")},
+    const lockNote=!isT&&p.locked?h("div",{class:"lock-banner",id:"lockBanner"},icon(LOCK),
+      h("span",{text:"Locked. The plan can't be changed. You can still run the timer, copy it or save it to the Library."}),
+      h("button",{type:"button",class:"ghost",onclick:()=>document.getElementById("planLock").click()},"Unlock")):null;
+    TL.fill(root,bar,lockNote,
+      h("div",{class:"plan-grid"+(isT?" solo":"")+(lockNote?" is-locked":"")},
         h("div",{class:"plan-main"},
           titleEl,runEl,savedEl,top,totalsEl,blocksEl,
           h("div",{class:"add-row"},

@@ -2,7 +2,7 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** No. All four tabs and rounds 2–6 done; last updated 2026-12-01 16:03 EST.
+**In progress:** No. All four tabs and rounds 2–7 done; last updated 2026-12-01 16:11 EST.
 
 ## Round 2 (asked 2026-12-01, just after midnight)
 Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Mental**; items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
@@ -33,6 +33,10 @@ Kyle: seasons are Fall, Spring and Summer with the year after; Winter takes the 
 ## Round 6 (asked 2026-12-01, about 4 PM)
 Kyle: a timer while running a practice, block by block, ending a drill/game early or extending it; drop "Exercise" (just Drill and Game); a Technical/Tactical reminder beside the Big 4 in the Library "for the next few weeks".
 - [x] 6a. Practice timer (Start Practice), Drill and Game only, Big 4 reminder (live in touchline-v19)
+
+## Round 7 (asked 2026-12-01, 4:08 PM)
+Kyle: a "lock" button on practices so the plan can't be changed by accident.
+- [x] 7a. Lock / Unlock on each practice (live in touchline-v20)
 
 ## Ground rules from Kyle
 - **No content.** Do not add any drills, exercises, practice games, sample practices, sample notes or other example content. Build only the app pages; every tab starts empty with clear ways for Kyle to add his own.
@@ -170,3 +174,12 @@ Kyle: a timer while running a practice, block by block, ending a drill/game earl
 - **Real times count:** once a practice has been run with the timer, Insights and the calendar's "What We Did" use the real minutes (blocks never reached count 0). Practices never timed use their planned minutes.
 - **Drill and Game only.** Items saved earlier as "Exercise" show and filter as Drill, and are saved as Drill the next time they're edited.
 - **Big 4 reminder** (temporary, "for the next few weeks"): Technical "How do I do it?" and Tactical "What should I do and why?" show at the top of the Library list and beside the Big 4 in each item's editor. To remove it, empty `BIG4_REMINDER` in `js/library.js`.
+
+### Round 7: locking a practice
+- Practices save as you go (about half a second after a change, and at once when you leave); they can always be reopened and edited unless locked.
+- **Lock** (padlock button at the top of a practice; it reads **Unlock** while locked) saves at once. While locked: date, start, season, length, players, theme and every block (names, minutes, notes, order, removing) are switched off; Add From Library, Add Your Own Block, Load A Saved Or Past Practice and Delete are hidden. A banner says it's locked, with its own Unlock button.
+- Still allowed while locked: **Start Practice** (the timer's +/− time only changes that run, not the plan), notes, **Copy** (the copy is unlocked) and **Save To Library**. "Open In Library item" links on blocks still work.
+- Locked practices show a "Locked" tag in the Plan list, and can't be filled or replaced from Load Into Plan (they show "Locked" there).
+- Unlocking is one tap (no extra check), so the lock guards against stray taps, not against deciding to change it.
+- Fix along the way: Copy, Load Into Plan and Save To Library no longer carry over times recorded by the timer.
+- Saved practices in the Library have no lock (only practices in Plan).

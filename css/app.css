@@ -506,3 +506,18 @@ body.running{overflow:hidden}
 .big4-reminder{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 10px;font-size:14px;color:var(--soft)}
 .big4-reminder > span{display:inline-flex;align-items:center;gap:6px}
 .big4-reminder .tag{padding:1px 8px}
+/* Locked practices */
+.pills{display:inline-flex;gap:6px;flex:none}
+.pill-lock{display:inline-flex;align-items:center;gap:4px;background:var(--violet);color:var(--cream)}
+@media (prefers-color-scheme:dark){.pill-lock{background:var(--cream);color:var(--violet)}}
+.pill-lock svg,.locked-note svg,.lock-banner svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.lock-btn[aria-pressed="true"]{background:var(--violet);color:var(--cream);border-color:var(--violet)}
+@media (prefers-color-scheme:dark){.lock-btn[aria-pressed="true"]{background:var(--cream);color:var(--violet);border-color:var(--cream)}}
+.lock-banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--card);border:1.5px solid var(--violet);border-radius:14px;padding:10px 14px;margin:0 0 12px;font-weight:600}
+.lock-banner svg{width:20px;height:20px}
+.lock-banner span{flex:1 1 220px}
+@media (prefers-color-scheme:dark){.lock-banner{border-color:var(--pink)}}
+.is-locked .plan-main input:disabled,.is-locked .plan-main select:disabled,.is-locked .plan-main textarea:disabled{opacity:1;background:transparent;border-style:dashed;color:var(--ink);-webkit-text-fill-color:var(--ink)}
+.is-locked .plan-main button:disabled{opacity:.35}
+.is-locked .add-row{display:none}
+.locked-note{display:inline-flex;align-items:center;gap:4px;margin:0}
