@@ -169,25 +169,30 @@
   /* ---- Categories (fixed) ---- */
   TL.CATS=["Physical","Technical","Tactical","Mental"];
 
-  /* ---- Seasons: stored as "fall-2026", shown as "Fall 26". In a year they run Winter, Spring, Summer, Fall. ---- */
-  const TERMS=["winter","spring","summer","fall"];
+  /* ---- Seasons: stored as "fall-2026", shown as "Fall 26". A season year runs Spring, Summer, Fall, Winter:
+     winter carries the year of the fall before it, so Fall 26 → Winter 26 → Spring 27 (Kyle, 2026-12-01). ---- */
+  const TERMS=["spring","summer","fall","winter"];
   TL.TERMS=TERMS;
+  TL.FIRST_SEASON="winter-2026";   // no season choices before this one
   TL.seasonKey=(term,year)=>term+"-"+year;
   TL.seasonParts=k=>{const m=/^(winter|spring|summer|fall)-(\d{4})$/.exec(k||"");return m?{term:m[1],year:+m[2]}:null};
   TL.seasonLabel=k=>{const s=TL.seasonParts(k);return s?s.term[0].toUpperCase()+s.term.slice(1)+" "+String(s.year).slice(2):"No season"};
   TL.seasonOrder=k=>{const s=TL.seasonParts(k);return s?s.year*4+TERMS.indexOf(s.term):-1};
-  /* Best guess from a date, for practices saved before seasons existed and before a current season is picked:
-     Jan–Mar winter, Apr–May spring, Jun–Aug summer, Sep–Dec fall (so Winter 29 is early 2029). */
+  /* Best guess from a date, for practices saved without a season and before a current season is picked:
+     Apr–May spring, Jun–Aug summer, Sep–Nov fall, December to March winter (named for the year it starts:
+     Dec 2026 – Mar 2027 is Winter 26). */
   TL.seasonFromDate=d=>{if(!d)return null;const [y,m]=d.split("-").map(Number);
-    return TL.seasonKey(m<=3?"winter":m<=5?"spring":m<=8?"summer":"fall",y)};
+    if(m<=3)return TL.seasonKey("winter",y-1);
+    if(m===12)return TL.seasonKey("winter",y);
+    return TL.seasonKey(m<=5?"spring":m<=8?"summer":"fall",y)};
   TL.currentSeason=()=>TL.byId("settings","main")?.season||TL.seasonFromDate(TL.today());
   TL.setSeason=k=>{const cur=TL.byId("settings","main")||{id:"main"};TL.save("settings",{...cur,season:k})};
   TL.practiceSeason=p=>p.season||TL.seasonFromDate(p.date);
-  /* Season choices: two years back to four years ahead, plus any season already in use. Newest last. */
+  /* Season choices: from Winter 26 up to four years ahead, plus any season passed in (e.g. the one already
+     set on a practice), so an older value still shows truthfully. Oldest first. */
   TL.seasonOptions=(...extra)=>{
-    const y=new Date().getFullYear(),keys=new Set();
-    for(let yr=y-2;yr<=y+4;yr++)TERMS.forEach(t=>keys.add(TL.seasonKey(t,yr)));
-    TL.data.practices.forEach(p=>{const k=TL.practiceSeason(p);if(k)keys.add(k)});
+    const y=new Date().getFullYear(),keys=new Set(),first=TL.seasonOrder(TL.FIRST_SEASON);
+    for(let yr=2026;yr<=y+4;yr++)TERMS.forEach(t=>{const k=TL.seasonKey(t,yr);if(TL.seasonOrder(k)>=first)keys.add(k)});
     extra.filter(Boolean).forEach(k=>keys.add(k));
     return [...keys].sort((a,b)=>TL.seasonOrder(a)-TL.seasonOrder(b));
   };

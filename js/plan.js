@@ -1,7 +1,7 @@
 /* Plan tab: practices. #plan lists them; #plan/<id> opens one to edit.
    The same editor also edits saved practices in the Library (#library/saved/<id>), which have a name but no date.
    Firestore coaches/{uid}/practices, one document per practice:
-   {date: "YYYY-MM-DD", season: "fall-2026", start: "HH:MM" or "", length: minutes, theme, players,
+   {date: "YYYY-MM-DD", season: "winter-2026", start: "HH:MM" or "", length: minutes, theme, players,
     blocks: [{id, drillId (Library item, or none), title, minutes, notes, cats, skills (copies of the item's tags)}],
     savedAs (saved-practice id, once saved to the Library), from ({kind:"template"|"practice", id}), createdAt, updatedAt}
    Firestore coaches/{uid}/templates (saved practices): {name, length, theme, players, blocks, fromPractice, createdAt, updatedAt}

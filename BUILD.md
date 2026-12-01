@@ -2,7 +2,7 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** No. All four tabs and rounds 2–4 done; last updated 2026-12-01 12:56 EST.
+**In progress:** No. All four tabs and rounds 2–5 done; last updated 2026-12-01 15:40 EST.
 
 ## Round 2 (asked 2026-12-01, just after midnight)
 Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Mental**; items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
@@ -25,6 +25,10 @@ Kyle: two classes of tags: the **Big 4** (Physical, Tactical, Technical, Mental)
 ## Round 4 (asked 2026-12-01, 12:53 PM)
 Kyle: zoom on the Board, ideally pinch to zoom in and out, with everything drawn scaling as you zoom, to show details.
 - [x] 4a. Board zoom: pinch, pan, + / − / Fit buttons, mouse wheel (live in touchline-v17)
+
+## Round 5 (asked 2026-12-01, 3:37 PM)
+Kyle: seasons are Fall, Spring and Summer with the year after; Winter takes the year of the fall before it (Fall 26 → Winter 26 → Spring 27). No season choices before Winter 26.
+- [x] 5a. Season naming and order changed; choices start at Winter 26 (live in touchline-v18)
 
 ## Ground rules from Kyle
 - **No content.** Do not add any drills, exercises, practice games, sample practices, sample notes or other example content. Build only the app pages; every tab starts empty with clear ways for Kyle to add his own.
@@ -87,9 +91,9 @@ Kyle: zoom on the Board, ideally pinch to zoom in and out, with everything drawn
 - Categories are fixed: **Physical, Technical, Tactical, Mental**, each with its own color. A Library item can have any number of them (and any number of skill tags). The Library can filter by category, and search finds them.
 - When an item goes into a practice, the block keeps a copy of its categories and skills, so history stays right even if the item is later deleted. While the item exists, its current tags are used (fixing a tag fixes history too).
 - Your own blocks (water break, scrimmage) have no categories; Insights counts them as "Not tagged".
-- **Current Season** sits at the top of the Plan tab (shown as "Fall 26"). It's saved to the cloud, so the iPad and phone share it. Choices run from two years back to four years ahead. Until you pick one, it's the season for today's date.
+- **Current Season** sits at the top of the Plan tab (shown as "Winter 26"). It's saved to the cloud, so the iPad and phone share it. Choices run from Winter 26 to four years ahead (round 5). Until you pick one, it's the season for today's date.
 - Every new practice gets the current season; each practice also has its own Season field to change.
-- Practices saved before seasons existed (and the current season, until one is picked) go by date: Jan–Mar winter, Apr–May spring, Jun–Aug summer, Sep–Dec fall. So December 2026 is still Fall 26, and Winter 29 is early 2029.
+- Practices saved without a season (and the current season, until one is picked) go by date. Since round 5: Apr–May spring, Jun–Aug summer, Sep–Nov fall, and December through March winter, named for the year it starts (Dec 2026 – Mar 2027 is Winter 26).
 - The Plan list shows the current season's practices, with an "All Seasons" switch.
 
 ### Round 2: saved practices and loading
@@ -145,3 +149,9 @@ Kyle: zoom on the Board, ideally pinch to zoom in and out, with everything drawn
 - **+ and − buttons** sit over the pitch's bottom-right corner, with a **Fit** button (showing the zoom, e.g. "2.7× · Fit") that appears while zoomed and goes back to the whole pitch. A mouse wheel or trackpad pinch zooms too.
 - If the first finger of a pinch had already started drawing or placing something, that's dropped, so pinching never leaves stray marks.
 - Zoom is just the view: drawing, placing and dragging land exactly where you touch at any zoom. It isn't saved with the board; opening a board, switching Full/Half pitch or turning the device starts back at the whole pitch.
+
+### Round 5: seasons
+- The order within a year is now Spring, Summer, Fall, Winter, and **Winter carries the year of the fall before it**: Fall 26 → Winter 26 → Spring 27 → Summer 27 → Fall 27 → Winter 27.
+- Season pickers (Current Season at the top of Plan, and each practice's Season) offer **Winter 26 onward** only. A practice already set to an older season (e.g. Fall 26) keeps it, and its own picker still shows it so nothing is lost. Insights lists every season that has practices, plus the current one.
+- **December now counts as winter** when a season is guessed from a date (before, December was fall). Today, with nothing picked, the current season is Winter 26.
+- Nothing stored was changed: practices already saved as Fall 26 stay Fall 26 (change one with its Season field if it belongs in Winter 26).
