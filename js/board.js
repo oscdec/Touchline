@@ -14,7 +14,7 @@
   const W=100,H=64,M=4;
   const root=document.getElementById("boardBody"),addBtn=document.getElementById("boardAdd");
   const head=document.querySelector('.view[data-tab="board"] .view-head');  // hidden while drawing, to give the pitch room
-  let cur=null,saveTimer=0,tool="move",team="a",sel=null,history=[],svg=null,world=null,layer=null,drag=null;
+  let cur=null,saveTimer=0,tool="move",team="a",sel=null,history=[],future=[],svg=null,world=null,layer=null,drag=null;
 
   const TOOLS=[
     ["move","Move",'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>'],
@@ -142,7 +142,7 @@
     if(id){location.hash="board/"+id;return}
     const d=drillId&&TL.byId("drills",drillId);
     const b={id:TL.newId(),name:d?d.name:"",pitch:"full",drillId:drillId||null,items:[],marks:[],createdAt:Date.now()};
-    TL.save("boards",b);cur=JSON.parse(JSON.stringify(b));history=[];sel=null;tool="move";
+    TL.save("boards",b);cur=JSON.parse(JSON.stringify(b));history=[];future=[];sel=null;tool="move";
     location.hash="board/"+b.id;
   };
   function saveSoon(){clearTimeout(saveTimer);saveTimer=setTimeout(flush,500)}
@@ -151,8 +151,24 @@
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&saveTimer)flush()});
 
   const snapshot=()=>JSON.stringify({pitch:cur.pitch,items:cur.items,marks:cur.marks});
-  function remember(){history.push(snapshot());if(history.length>60)history.shift();paintTools()}
-  function undo(){if(!history.length)return;Object.assign(cur,JSON.parse(history.pop()));sel=null;fit=null;draw();paintTools();saveSoon();layout()}
+  function remember(){history.push(snapshot());if(history.length>60)history.shift();future=[];paintTools()}
+  function restore(s){Object.assign(cur,JSON.parse(s));sel=null;fit=null;draw();paintTools();saveSoon();layout()}
+  function undo(){if(!history.length)return;future.push(snapshot());restore(history.pop())}
+  function redo(){if(!future.length)return;history.push(snapshot());restore(future.pop())}
+  function clearBoard(){
+    if(!cur||!cur.items.length&&!cur.marks.length){TL.toast("The board is already empty.",{ms:2000});return}
+    remember();cur.items=[];cur.marks=[];sel=null;changed();
+    TL.toast("Board cleared.",{action:"Undo",onAction:undo});
+  }
+  /* Undo arrow: tap to undo; press and hold (0.8 s) to clear the whole board. */
+  function holdToClear(btn){
+    let timer=0,fired=false;
+    const stop=()=>{clearTimeout(timer);btn.classList.remove("holding")};
+    btn.addEventListener("pointerdown",()=>{fired=false;btn.classList.add("holding");timer=setTimeout(()=>{fired=true;stop();clearBoard();navigator.vibrate?.(30)},800)});
+    ["pointerup","pointerleave","pointercancel"].forEach(ev=>btn.addEventListener(ev,stop));
+    btn.addEventListener("click",e=>{if(fired){e.preventDefault();fired=false;return}undo()});
+    btn.addEventListener("contextmenu",e=>e.preventDefault());
+  }
   function changed(){draw();paintTools();saveSoon()}
 
   function draw(){if(!svg||!cur)return;({world,layer}=render(svg,cur,{hit:true,selected:sel}));}
@@ -218,11 +234,11 @@
     }
   }
 
-  let toolBtns={},undoBtn=null,bigUndo=null,delSelBtn=null;
+  let toolBtns={},undoBtn=null,redoBtn=null,delSelBtn=null;
   function paintTools(){
     Object.entries(toolBtns).forEach(([k,b])=>b.setAttribute("aria-pressed",k===tool?"true":"false"));
-    if(undoBtn)undoBtn.disabled=!history.length;
-    if(bigUndo)bigUndo.disabled=!history.length;
+    if(undoBtn)undoBtn.classList.toggle("dim",!history.length);
+    if(redoBtn)redoBtn.disabled=!future.length;
     if(delSelBtn)delSelBtn.hidden=!(tool==="move"&&sel&&(cur.items.some(i=>i.id===sel)||cur.marks.some(m=>m.id===sel)));
     if(svg)svg.dataset.tool=tool;
   }
@@ -234,29 +250,24 @@
       const b=TL.byId("boards",id);
       if(!b){cur=null;TL.fill(root,h("div",{class:"empty"},h("h3",{text:"Board Not Found"}),h("p",{text:"It may have been deleted."}),
         h("a",{class:"primary btn-link",href:"#board"},"All Boards")));return}
-      cur=JSON.parse(JSON.stringify(b));cur.items=cur.items||[];cur.marks=cur.marks||[];cur.pitch=cur.pitch||"full";history=[];sel=null;tool="move";
+      cur=JSON.parse(JSON.stringify(b));cur.items=cur.items||[];cur.marks=cur.marks||[];cur.pitch=cur.pitch||"full";history=[];future=[];sel=null;tool="move";
     }
     const b=cur;
     const name=h("input",{type:"text",class:"as-written board-name",id:"boardName",value:b.name||"",placeholder:"Name this board","aria-label":"Board name",
       autocomplete:"off",oninput:e=>{b.name=e.target.value;saveSoon()}});
-    const pitchChips=TL.chips([["full","Full Pitch"],["half","Half Pitch"]],{value:b.pitch,name:"Pitch",onChange:v=>{if(v===b.pitch)return;remember();b.pitch=v;sel=null;fit=null;changed();layout()}});
-    const drillSel=h("select",{id:"boardDrill","aria-label":"Goes with",onchange:e=>{b.drillId=e.target.value||null;saveSoon()}},
-      h("option",{value:"",text:"Nothing in the Library"}),
-      TL.data.drills.slice().sort(TL.byName).map(d=>h("option",{value:d.id,text:d.name,selected:d.id===b.drillId})));
-    if(b.drillId&&!TL.byId("drills",b.drillId))drillSel.append(h("option",{value:b.drillId,text:"Deleted Library item",selected:true}));
     toolBtns={};
     const tools=h("div",{class:"board-tools",role:"toolbar","aria-label":"Drawing tools"},TOOLS.map(([k,label,paths])=>
       toolBtns[k]=h("button",{type:"button",class:"tool","data-tool":k,"aria-label":label==="Coral"||label==="Cream"?label+" player":label,
         onclick:()=>{tool=k;sel=null;draw();paintTools()}},icon(paths),h("span",{text:label}))));
-    undoBtn=h("button",{type:"button",class:"ghost",id:"boardUndo",onclick:undo},"Undo");
-    bigUndo=h("button",{type:"button",class:"tool big-only",id:"bigUndo","aria-label":"Undo",onclick:undo},icon('<path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12h-2" transform="translate(0 -6)"/>'),h("span",{text:"Undo"}));
-    tools.prepend(h("button",{type:"button",class:"tool big-only",id:"bigClose","aria-label":"Close big screen",onclick:()=>setBig(false)},icon(ICONS.close),h("span",{text:"Close"})));
-    tools.append(bigUndo);
-    delSelBtn=h("button",{type:"button",class:"ghost danger",id:"boardDelSel",hidden:true,onclick:()=>{
-      if(!sel)return;remember();cur.items=cur.items.filter(i=>i.id!==sel);cur.marks=cur.marks.filter(m=>m.id!==sel);sel=null;changed()}},"Remove Selected");
-    const clear=h("button",{type:"button",class:"ghost",id:"boardClear",onclick:()=>{
-      if(!cur.items.length&&!cur.marks.length)return;remember();cur.items=[];cur.marks=[];sel=null;changed();
-      TL.toast("Board cleared.",{action:"Undo",onAction:undo})}},"Clear");
+    /* small undo/redo arrows first, so they're always in view (on a phone the tool row scrolls) */
+    undoBtn=h("button",{type:"button",class:"tool tool-sm",id:"boardUndo","aria-label":"Undo (press and hold to clear the board)"},icon('<path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'));
+    redoBtn=h("button",{type:"button",class:"tool tool-sm",id:"boardRedo","aria-label":"Redo",onclick:redo},icon('<path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>'));
+    holdToClear(undoBtn);
+    delSelBtn=h("button",{type:"button",class:"tool",id:"boardDelSel",hidden:true,"aria-label":"Remove selected",onclick:()=>{
+      if(!sel)return;remember();cur.items=cur.items.filter(i=>i.id!==sel);cur.marks=cur.marks.filter(m=>m.id!==sel);sel=null;changed()}},icon(ICONS.trash),h("span",{text:"Remove"}));
+    tools.prepend(h("button",{type:"button",class:"tool big-only",id:"bigClose","aria-label":"Close big screen",onclick:()=>setBig(false)},icon(ICONS.close),h("span",{text:"Close"})),
+      undoBtn,redoBtn,h("span",{class:"tool-gap","aria-hidden":"true"}));
+    tools.append(delSelBtn);
     svg=document.createElementNS(NS,"svg");svg.setAttribute("class","pitch");svg.setAttribute("id","boardSvg");
     svg.setAttribute("role","img");svg.setAttribute("aria-label","Pitch");
     svg.addEventListener("pointerdown",down);svg.addEventListener("pointermove",move);
@@ -268,13 +279,28 @@
       h("div",{class:"editor-bar board-bar"},
         h("a",{class:"ghost btn-link",href:"#board",id:"boardBack","aria-label":"All boards",onclick:flush},icon(ICONS.back),h("span",{class:"lbl",text:"All Boards"})),
         name,
+        h("button",{type:"button",class:"ghost",id:"boardOpts","aria-label":"Board options",onclick:options},icon('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),h("span",{class:"lbl",text:"Options"})),
         h("button",{type:"button",class:"ghost",id:"boardBig","aria-label":"Big screen",onclick:()=>setBig(true)},icon('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),h("span",{class:"lbl",text:"Big Screen"})),
         h("button",{type:"button",class:"ghost danger",id:"boardDelete","aria-label":"Delete board",onclick:del},icon(ICONS.trash),h("span",{class:"lbl",text:"Delete"}))),
-      h("div",{class:"board-stage",id:"boardStage"},tools,h("div",{class:"pitch-wrap",id:"pitchWrap"},svg)),
-      h("div",{class:"board-actions"},undoBtn,delSelBtn,clear,h("span",{class:"grow"}),pitchChips.el),
-      h("div",{class:"field board-drill"},h("label",{class:"label",for:"boardDrill",text:"Goes With"}),drillSel,
-        h("p",{class:"hint",text:"Pick a Library item and this board shows up when you open that item."})));
+      h("div",{class:"board-stage",id:"boardStage"},tools,h("div",{class:"pitch-wrap",id:"pitchWrap"},svg)));
     setBig(big,true);paintTools();
+  }
+
+  /* Board Options: pitch size, the Library item it goes with, and Clear Board. */
+  function options(){
+    const b=cur;if(!b)return;
+    const pitchChips=TL.chips([["full","Full Pitch"],["half","Half Pitch"]],{value:b.pitch,name:"Pitch",onChange:v=>{if(v===b.pitch)return;remember();b.pitch=v;sel=null;fit=null;changed();layout()}});
+    const drillSel=h("select",{id:"boardDrill","aria-label":"Goes with",onchange:e=>{b.drillId=e.target.value||null;saveSoon()}},
+      h("option",{value:"",text:"Nothing in the Library"}),
+      TL.data.drills.slice().sort(TL.byName).map(d=>h("option",{value:d.id,text:d.name,selected:d.id===b.drillId})));
+    if(b.drillId&&!TL.byId("drills",b.drillId))drillSel.append(h("option",{value:b.drillId,text:"Deleted Library item",selected:true}));
+    const s=TL.sheet({title:"Board Options",cls:"board-opts",body:h("div",{class:"form"},
+      h("div",{class:"field"},h("span",{class:"label",text:"Pitch"}),pitchChips.el),
+      TL.field("Goes With",drillSel,"Pick a Library item and this board shows up when you open that item."),
+      h("div",{class:"field"},h("span",{class:"label",text:"Clear"}),
+        h("button",{type:"button",class:"ghost danger",id:"boardClear",onclick:()=>{s.close();clearBoard()}},"Clear Board"),
+        h("p",{class:"hint",text:"Shortcut: press and hold the undo arrow. Undo brings a cleared board back."}))),
+      actions:[h("button",{type:"button",class:"primary",onclick:()=>s.close()},"Done")]});
   }
 
   /* ---- Size: the pitch fills the screen down to the tab bar (or the whole screen in Big Screen) ---- */

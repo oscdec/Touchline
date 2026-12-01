@@ -396,7 +396,9 @@ select{max-width:100%}
 .big-only{display:none!important}
 @media (min-width:900px) and (orientation:landscape){
   .board-stage{grid-template-columns:auto minmax(0,1fr);align-items:start}
-  .board-stage .board-tools{flex-direction:column;overflow:visible;padding:0;margin:4px 0 0;max-height:none}
+  .board-stage .board-tools{display:grid;grid-template-columns:repeat(2,54px);align-content:start;gap:6px;overflow:visible;padding:0;margin:4px 0 0;max-height:none}
+  .board-stage .board-tools .tool-sm{width:54px}
+  .board-stage .board-tools .tool-gap{grid-column:1/-1}
 }
 /* Big Screen: the pitch and a tool strip fill the whole screen */
 body.board-big{overflow:hidden}
@@ -410,5 +412,20 @@ body.board-big .tool[aria-pressed="true"]{background:#24124A;color:#FFF4EC}
 body.board-big .tool:disabled{opacity:.45}
 @media (orientation:landscape){
   body.board-big .board-stage{flex-direction:row;padding:calc(6px + var(--safe-t)) calc(6px + env(safe-area-inset-right,0px)) calc(6px + var(--safe-b)) calc(6px + env(safe-area-inset-left,0px))}
-  body.board-big .board-tools{flex-direction:column;overflow-y:auto;overflow-x:hidden}
+  body.board-big .board-tools{display:grid;grid-template-columns:repeat(2,54px);align-content:start;gap:6px;overflow-y:auto;overflow-x:hidden}
+  body.board-big .board-tools .tool-sm{width:54px}
+  body.board-big .board-tools .tool-gap,body.board-big .board-tools #bigClose{grid-column:1/-1;width:auto}
 }
+/* Board: small undo/redo arrows; press and hold undo to clear */
+.tool-sm{min-width:44px;width:44px;padding:0}
+.tool-sm svg{width:24px;height:24px}
+.tool.dim{opacity:.45}
+.tool:disabled{opacity:.35;cursor:default}
+.tool-gap{flex:none;width:2px;align-self:stretch;margin:6px 2px;background:var(--line);border-radius:1px}
+.tool,.tool *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#boardUndo{position:relative;overflow:hidden}
+#boardUndo::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:0;background:#D9534F}
+#boardUndo.holding{opacity:1}
+#boardUndo.holding::after{width:100%;transition:width .8s linear}
+@media (min-width:900px) and (orientation:landscape){.board-stage .tool-gap{width:auto;height:2px;margin:0 4px}}
+@media (orientation:landscape){body.board-big .tool-gap{width:auto;height:2px;margin:0 4px}}

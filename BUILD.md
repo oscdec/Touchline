@@ -2,7 +2,7 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** Yes, Round 3, step 3a (Board undo/redo/clear). Last updated 2026-12-01 06:40 EST (a Claude session is working; the 1:45 AM restart should stop if this is under 30 minutes old).
+**In progress:** Yes, Round 3, step 3b (two classes of tags, Insights split). Last updated 2026-12-01 06:43 EST (a Claude session is working; the 1:45 AM restart should stop if this is under 30 minutes old).
 
 ## Round 2 (asked 2026-12-01, just after midnight)
 Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Mental**; items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
@@ -19,7 +19,7 @@ Data added: `drills.cats` (categories); `practices.season` ("fall-2026"), `pract
 ## Round 3 (asked 2026-12-01, 6:40 AM)
 Kyle: two classes of tags: the **Big 4** (Physical, Tactical, Technical, Mental) and a second, more specific class he creates as he goes; shown as two separate charts/sections in Insights. And the Board's Undo and Clear went missing (they were pushed below the pitch when it grew): bring them back as small undo/redo arrows, with a hidden gesture that clears the whole board.
 
-- [ ] 3a. Board: undo/redo arrows in the tool strip; press and hold Undo to clear the board; pitch size and Library link move to a Board Options sheet
+- [x] 3a. Board: undo/redo arrows in the tool strip; press and hold Undo to clear the board; pitch size and Library link move to a Board Options sheet (live in touchline-v15)
 - [ ] 3b. Two classes of tags: Big 4 categories and Your Tags (start empty, made as you go; rename/delete in Manage Tags); Insights split into Big 4 and Your Tags views
 
 ## Ground rules from Kyle
@@ -119,3 +119,11 @@ Kyle: two classes of tags: the **Big 4** (Physical, Tactical, Technical, Mental)
 - The pitch turns to whichever way makes it bigger: upright on a phone or an iPad held upright, sideways on an iPad held sideways (the half pitch may turn too).
 - **Big Screen** (button at the top, four-corners icon): the pitch fills the entire screen with a strip of big white tool buttons (plus Undo and Close), for showing the kids. Everything still works there.
 - **Dribble** tool: drag from start to end to draw a white wavy line with an arrowhead (the usual coaching sign for dribbling with the ball). Pass is a straight white arrow, Run a dashed pink arrow.
+
+### Round 3: Board undo, redo and clear
+- Undo and Clear hadn't been removed: once the pitch grew to fill the screen, they sat below it and needed scrolling. Now **small undo and redo arrows** start the tool strip, so they're always in view (also in Big Screen).
+- **Hidden gesture: press and hold the undo arrow** (about a second; a red line fills along its bottom) to clear the whole board. A quick tap is a normal undo. A cleared board comes back with Undo (or the Undo on the message).
+- Redo steps forward again after undo, until you make a new change.
+- **Options** (sliders button at the top) holds Full/Half Pitch, Goes With (the Library item), and a Clear Board button, so nothing sits below the pitch any more.
+- Remove (for a selected piece or line, in Move) now appears in the tool strip when something is selected.
+- On the iPad held sideways (and in Big Screen sideways) the tools sit in two columns so all of them fit beside the pitch.
