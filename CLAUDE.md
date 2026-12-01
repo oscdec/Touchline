@@ -8,6 +8,7 @@ The app is named **Touchline Football** inside the app (title, header) and **Tou
 - `js/app.js` (classic script, runs first): tabs, splash timing, Settings sheet, install prompt, service worker registration. Defines `window.TL` hooks (`showGate`, `hideGate`, `setUser`, `setSync`, `cloudFailed`) that cloud.js calls.
 - `js/cloud.js` (module): Firebase Auth (Google) and Firestore with persistent offline cache. Exposes `window.Cloud`: `Cloud.ready` (resolves with `{user, db}` once the owner is signed in), `Cloud.col(name)`, `Cloud.ref(name, id)`. Firebase SDK is loaded from gstatic at a pinned version (13.4.0); to upgrade, change it in cloud.js and sw.js together.
 - `js/firebase-config.js`: Firebase web config and `OWNER_EMAIL`.
+- `BUILD.md`: tab build progress checklist and spec (source of truth for what is done).
 - `firestore.rules`: reference copy of the live Firestore security rules.
 - `manifest-v4.webmanifest`: install metadata (name, colors, icons). Renamed with each icon change.
 - `sw.js`: offline cache. App files network-first; Firebase SDK cache-first. Firestore data is not handled by the service worker.
