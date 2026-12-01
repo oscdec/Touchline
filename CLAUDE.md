@@ -15,7 +15,16 @@ The app is named **Touchline Football** inside the app (title, header) and **Tou
 - `img/crest.svg`: B2 Corner Flag crest with the lettering converted to shapes (no font needed). `icons/`: app icons exported from `icons/icon.svg` (Flag, Arcs & Rays, pole on the center line); current PNGs are the `-v3` files (with the option 2 rays).
 - `tests/`: Playwright browser tests for Claude (see tests/README.md); not loaded by the app. Run them all before every release. Tab tests act as the signed-in owner through `tests/harness.py`.
 - `js/data.js` (classic script, after app.js): shared data and screen helpers for the tabs. `TL.data.<collection>` live lists (a `tl:data` event fires on each change), `TL.save`, `TL.remove` (delete with Undo), `TL.sheet`, `TL.toast`, `TL.chips`, `TL.stepper`, `TL.h`. cloud.js calls `TL.signedIn(Cloud)` to start the lists; writes are never awaited, so they work without signal.
-- Tabs (classic scripts, loaded after data.js): `js/library.js` (drills), `js/plan.js` (practices; `#plan/<id>` edits one), `js/notes.js` (notes, and the notes panel beside the planner), `js/board.js` (boards; `#board/<id>` edits one). Specs and the defaults chosen are in BUILD.md.
+- Tabs (classic scripts, loaded after data.js), five in the bottom bar: Plan, Library, Board, Notes, Insights.
+  - `js/library.js` (drills; categories Physical/Technical/Tactical/Mental in `TL.CATS`, plus skill tags).
+  - `js/plan.js` (practices; `#plan/<id>` edits one). Its editor also edits saved practices at `#library/saved/<id>`. Current season picker at the top of Plan (`TL.currentSeason`, synced in `settings/main`). `TL.loadIntoPlan(kind, item)`, `TL.saveToLibrary(practice)`.
+  - `js/saved.js` (Library → Saved Practices list, collection `templates`; also switches the Library's two sections).
+  - `js/calendar.js` (Plan's List | Calendar switch, month grid, `TL.showPractice` "what we did" sheet).
+  - `js/notes.js` (notes, and the notes panel beside the planner).
+  - `js/board.js` (boards; `#board/<id>` edits one; pitch sized to the screen and turned to fit; Big Screen; Dribble marks).
+  - `js/insights.js` (Insights, modeled on Resonant Golf's: time frame row, totals, category/skill bars, stacked bars over time, most used).
+  Specs and the defaults chosen are in BUILD.md.
+- Seasons are stored as `"fall-2026"` and shown as "Fall 26"; `TL.practiceSeason(p)` falls back to the date (Jan–Mar winter, Apr–May spring, Jun–Aug summer, Sep–Dec fall). Category minutes: `TL.catMinutes(p)` shares a block's minutes evenly between its categories. Category colors are tokens `--c-physical` etc., validated for color blindness and contrast; change them only after re-running a palette check.
 - Add each new tab as its own `js/<tab>.js`.
 
 ## Rules
@@ -23,7 +32,7 @@ The app is named **Touchline Football** inside the app (title, header) and **Tou
 - **Changing the app icon:** export new PNGs under new file names (next: `icons/icon-180-v4.png` etc.) **and** rename the manifest (now `manifest-v4.webmanifest`; next `manifest-v5.webmanifest`), then update index.html, the manifest, sw.js and tests. Same-name files get reused from caches (GitHub Pages sends max-age=600): on Nov 30 the iPad picked up renamed icons but Android Chrome kept its saved manifest pointing at the old icon. Then the owner removes the app from the home screen and adds it again.
 - No build step and no frameworks. Plain HTML, CSS and JS so the files deploy as-is.
 - Relative paths only (the site lives under `/Touchline/`).
-- Synced data goes in Firestore under `coaches/{uid}/<collection>` via `Cloud.col`/`Cloud.ref`. Planned collections: `drills` (Library), `practices` (Plan), `notes`, `boards`, later `games`. Device-only preferences go in localStorage under `tl.` keys: `tl.tab` (last tab), `tl.lastActive` (for the splash), `tl.settings` ({splashHours}).
+- Synced data goes in Firestore under `coaches/{uid}/<collection>` via `Cloud.col`/`Cloud.ref`. Collections: `drills` (Library), `practices` (Plan), `templates` (saved practices), `notes`, `boards`, `settings` (doc `main`: current season), later `games`. Device-only preferences go in localStorage under `tl.` keys: `tl.tab` (last tab), `tl.lastActive` (for the splash), `tl.settings` ({splashHours}), `tl.planView` (list or calendar), `tl.insights` (time frame).
 - Security: Firestore rules allow reads and writes only for the owner's account, by his Firebase UID `h17iYfmSPlhibupUkPCztdsWMjC3` (phase 2, published 2026-11-30 10:09 PM; checked: his signed-in write succeeds, an unsigned REST read gets 403). `firestore.rules` in the repo is a reference copy; the live rules are edited in the Firebase console (Firestore → Rules), so change both together. The app also checks `OWNER_EMAIL` and shows "Touchline is private" for any other account. The GitHub Pages domain `oscdec.github.io` must stay in Firebase Authentication → Settings → Authorized domains.
 - Splash: the crest shows the first time the app is opened each day, and again when it comes back after being away `splashHours` (default 3, set in Settings). Otherwise it opens straight to the last tab used. Tap skips it.
 - Palette "Sunset Kickoff": violet #24124A, coral #EF8A5F, pink #F7B6D2, muted violet #5B3A86, cream #FFF4EC. Coral is under 3:1 on cream, so in light mode it is decoration only; text uses `--accent-ink`.
