@@ -48,9 +48,9 @@
         (inMonth.length>held?` ${inMonth.length-held} coming up.`:""):inMonth.length?`${TL.plural(inMonth.length,"practice")} coming up this month.`:"No practices this month. Tap a day to plan one."}),
       inMonth.length?h("ul",{class:"cards one-col cal-list",id:"calList"},inMonth.map(p=>h("li",{},
         h("button",{type:"button",class:"card","data-id":p.id,onclick:()=>TL.showPractice(p)},
-          h("div",{class:"card-top"},h("span",{class:"card-title",text:TL.dateLabel(p.date,{long:true})}),
+          h("div",{class:"card-top"},h("span",{class:"card-title"+(TL.practiceTitle(p)?" as-written":""),text:TL.practiceTitle(p)||TL.dateLabel(p.date,{long:true})}),
             h("span",{class:"pill"+(p.date<today?" pill-past":""),text:p.date<today?"Done":p.date===today?"Today":"Coming up"})),
-          p.theme?h("div",{class:"as-written theme",text:p.theme}):null,
+          TL.practiceTitle(p)?h("div",{class:"card-date",text:TL.dateLabel(p.date,{long:true})}):null,
           h("div",{class:"card-meta",text:[TL.plural((p.blocks||[]).length,"block"),Math.round(TL.practiceMinutes(p))+" min",TL.seasonLabel(TL.practiceSeason(p))].join(" · ")}))))):null);
   };
   function pickOne(day,list){
@@ -89,10 +89,9 @@
         (c==="none"?"Not tagged":c)+" "+Math.round(cm[c])+" min")))):null;
     const notes=TL.data.notes.filter(n=>n.practiceId===p.id).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
     const saved=p.savedAs&&TL.byId("templates",p.savedAs);
-    const s=TL.sheet({title:TL.dateLabel(p.date,{long:true}),wide:true,cls:"practice-sum",body:h("div",{class:"form sum"},
-      h("p",{class:"sum-meta as-written"},[TL.seasonLabel(TL.practiceSeason(p)),p.start?TL.timeLabel(p.start):null,p.length?`${total} of ${p.length} min`:total+" min",
+    const s=TL.sheet({title:TL.practiceTitle(p)||TL.dateLabel(p.date,{long:true}),wide:true,cls:"practice-sum"+(TL.practiceTitle(p)?" titled":""),body:h("div",{class:"form sum"},
+      h("p",{class:"sum-meta as-written"},[TL.practiceTitle(p)?TL.dateLabel(p.date,{long:true}):null,TL.seasonLabel(TL.practiceSeason(p)),p.start?TL.timeLabel(p.start):null,p.length?`${total} of ${p.length} min`:total+" min",
         p.players?TL.plural(p.players,"player"):null].filter(Boolean).join(" · ")),
-      p.theme?h("p",{class:"as-written sum-theme",text:p.theme}):null,
       mix,
       blocks.length?h("ol",{class:"sum-blocks"},blocks):h("p",{class:"hint",text:"No blocks were planned for this practice."}),
       notes.length?h("section",{},h("h3",{class:"side-title",text:"Notes"}),h("ul",{class:"notes compact"},notes.map(n=>h("li",{class:"note"},

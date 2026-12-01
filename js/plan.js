@@ -1,7 +1,7 @@
 /* Plan tab: practices. #plan lists them; #plan/<id> opens one to edit.
    The same editor also edits saved practices in the Library (#library/saved/<id>), which have a name but no date.
    Firestore coaches/{uid}/practices, one document per practice:
-   {date: "YYYY-MM-DD", season: "winter-2026", start: "HH:MM" or "", length: minutes, theme, players,
+   {date: "YYYY-MM-DD", season: "winter-2026", start: "HH:MM" or "", length: minutes, theme (shown as the practice's Title, its main name), players,
     blocks: [{id, drillId (Library item, or none), title, minutes, notes, cats, skills (copies of the item's tags)}],
     locked (true: the plan can't be changed until unlocked), savedAs (saved-practice id, once saved to the Library), from ({kind:"template"|"practice", id}), createdAt, updatedAt}
    Firestore coaches/{uid}/templates (saved practices): {name, length, theme, players, blocks, fromPractice, createdAt, updatedAt}
@@ -22,7 +22,9 @@
 
   const used=p=>(p.blocks||[]).reduce((s,b)=>s+(b.minutes||0),0);
   TL.usedMinutes=used;
-  TL.practiceLabel=p=>TL.dateLabel(p.date)+(p.theme?" · "+p.theme:"");
+  /* A practice is named by its Title (stored as `theme`), with the date after it; untitled ones by their date. */
+  TL.practiceTitle=p=>(p.theme||"").trim();
+  TL.practiceLabel=p=>TL.practiceTitle(p)?TL.practiceTitle(p)+" · "+TL.dateLabel(p.date):TL.dateLabel(p.date);
   TL.templateName=t=>t.name||t.theme||"Untitled practice";
   TL.sortedPractices=()=>TL.data.practices.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.start||"").localeCompare(a.start||"")||(b.createdAt||0)-(a.createdAt||0));
   const blockId=()=>TL.newId().slice(0,10);
@@ -48,10 +50,10 @@
   function pcard(p){
     const u=used(p),over=p.length&&u>p.length;
     return h("li",{},h("button",{type:"button",class:"card practice-card","data-id":p.id,onclick:()=>{location.hash="plan/"+p.id}},
-      h("div",{class:"card-top"},h("span",{class:"card-title",text:TL.dateLabel(p.date,{long:true})}),
+      h("div",{class:"card-top"},h("span",{class:"card-title"+(TL.practiceTitle(p)?" as-written":""),text:TL.practiceTitle(p)||TL.dateLabel(p.date,{long:true})}),
         h("span",{class:"pills"},p.locked?h("span",{class:"pill pill-lock",title:"Locked"},icon(LOCK),"Locked"):null,
           p.date===TL.today()?h("span",{class:"pill",text:"Today"}):null)),
-      p.theme?h("div",{class:"as-written theme",text:p.theme}):null,
+      TL.practiceTitle(p)?h("div",{class:"card-date",text:TL.dateLabel(p.date,{long:true})}):null,
       h("div",{class:"card-meta"},allSeasons||TL.practiceSeason(p)!==TL.currentSeason()?h("span",{class:"season-tag",text:TL.seasonLabel(TL.practiceSeason(p))}):null,h("span",{class:over?"over":"",text:summary(p)})),
       p.length?h("div",{class:"bar small"},h("i",{style:`width:${Math.min(100,u/p.length*100)}%`,class:over?"over":""})):null));
   }
@@ -79,7 +81,7 @@
       TL.fill(planRoot,h("div",{class:"empty"},
         icon('<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h4M8 17h7"/>'),
         h("h3",{text:"No Practices Yet"}),
-        h("p",{text:"Set the date, length, theme and players expected, then fill time blocks from your Library, or load a saved practice. The minutes add up as you go."}),
+        h("p",{text:"Give it a title and set the date, length and players expected, then fill time blocks from your Library, or load a saved practice. The minutes add up as you go."}),
         h("button",{type:"button",class:"primary",id:"planAddFirst",onclick:newPractice},"Plan A Practice")));
       return;
     }
@@ -121,7 +123,7 @@
   /* Put src's blocks into practice p. mode "replace" also fills length, and theme/players when p has none; "append" adds the blocks at the end. */
   function apply(p,kind,src,mode){
     if(mode==="append")p.blocks=(p.blocks||[]).concat(copyBlocks(src.blocks));
-    else{p.blocks=copyBlocks(src.blocks);if(src.length)p.length=src.length;if(!p.theme&&src.theme)p.theme=src.theme;if(!p.players&&src.players)p.players=src.players}
+    else{p.blocks=copyBlocks(src.blocks);if(src.length)p.length=src.length;if(!p.theme&&(kind==="template"?TL.templateName(src):src.theme))p.theme=kind==="template"?(src.name||src.theme):src.theme;if(!p.players&&src.players)p.players=src.players}
     p.from={kind,id:src.id};
   }
   const srcName=(kind,s)=>kind==="template"?TL.templateName(s):TL.practiceLabel(s);
@@ -177,25 +179,59 @@
     paint();
   }
   /* Save the open practice to the Library as a saved practice (or update the one it was saved as). */
+  /* Save a practice to the Library, with a review first: the name (its title), and every block's minutes and notes can
+     be changed or blocks removed; if the timer was used, start from the real times or the planned ones; a note for the
+     saved practice. Changes here go into the saved copy only, never back into the practice. */
   function saveToLibrary(practice){
     const p=practice&&practice.id&&!(cur&&cur.id===practice.id)?practice:cur;
     if(p===cur)flush();
     const existing=p.savedAs&&TL.byId("templates",p.savedAs);
-    const name=h("input",{type:"text",class:"as-written",id:"saveName",value:existing?existing.name:(p.theme||"Practice "+TL.dateLabel(p.date)),autocomplete:"off",maxlength:120});
+    const name=h("input",{type:"text",class:"as-written",id:"saveName",value:TL.practiceTitle(p)||(existing?existing.name:"Practice "+TL.dateLabel(p.date)),autocomplete:"off",maxlength:120});
+    const timed=(p.blocks||[]).some(b=>b.actualSec!=null);
+    const realMin=b=>b.actualSec!=null?Math.max(1,Math.round(b.actualSec/60)):(p.run&&p.run.status==="done"?0:(b.minutes||0));
+    let rows=copyBlocks(p.blocks).map((b,i)=>({...b,planned:b.minutes||0,real:realMin(p.blocks[i])}));
+    let useReal=timed;
+    rows.forEach(r=>{r.minutes=useReal?r.real:r.planned});
+    const list=h("ol",{class:"save-blocks",id:"saveBlocks"});
+    const totalEl=h("p",{class:"hint",id:"saveTotal"});
+    const paintTotal=()=>{totalEl.textContent=`${TL.plural(rows.length,"block")} · ${rows.reduce((s,r)=>s+(r.minutes||0),0)} min`+(p.length?` (practice length ${p.length})`:"")};
+    const paintRows=()=>{
+      TL.fill(list,rows.map((r,i)=>{
+        const mins=TL.stepper({value:r.minutes,min:0,max:180,step:5,label:"Minutes for "+(r.title||"block "+(i+1)),onChange:v=>{r.minutes=v||0;paintTotal()}});
+        const notes=h("textarea",{rows:1,class:"as-written",value:r.notes||"",placeholder:"Notes for this block","aria-label":"Notes for "+(r.title||"block "+(i+1)),
+          oninput:e=>{r.notes=e.target.value}});
+        const was=r.real!==r.planned&&timed?h("span",{class:"hint",text:r.real?`ran ${r.real} · planned ${r.planned}`:`skipped · planned ${r.planned}`}):null;
+        return h("li",{class:"save-block"},
+          h("div",{class:"save-block-top"},h("span",{class:"block-num",text:i+1}),h("span",{class:"save-block-t as-written",text:r.title||"Untitled block"}),
+            h("button",{type:"button",class:"icon-btn","aria-label":"Leave out "+(r.title||"this block"),onclick:()=>{rows.splice(i,1);paintRows()}},icon(ICONS.close))),
+          h("div",{class:"save-block-row"},mins.el,was),notes);
+      }));
+      if(!rows.length)list.append(h("li",{class:"none",text:"No blocks left to save."}));
+      paintTotal();
+    };
+    const timeChips=timed?TL.chips([["real","Real Times"],["planned","Planned Times"]],{value:"real",name:"Times to save",
+      onChange:v=>{useReal=v==="real";rows.forEach(r=>{r.minutes=useReal?r.real:r.planned});paintRows()}}):null;
+    const savedNote=h("textarea",{id:"saveNote",rows:2,class:"as-written",value:existing?.notes||"",placeholder:"How it went, what to change next time…"});
     const write=(id,keep)=>{
+      const blocks=rows.map(({planned,real,...b})=>b);
       const t={...(keep||{}),id,name:name.value.trim()||TL.templateName(p),length:p.length||null,theme:p.theme||"",players:p.players||null,
-        blocks:copyBlocks(p.blocks),fromPractice:p.id};
+        blocks,notes:savedNote.value.trim(),fromPractice:p.id};
       TL.save("templates",t);s.close();
       if(cur&&cur.id===p.id){cur.savedAs=id;saveSoon();paintSaved()}
       else TL.save("practices",{...p,savedAs:id});
       TL.toast("Saved to your Library.",{action:"Open",onAction:()=>{location.hash="library/saved/"+id}});
     };
-    const s=TL.sheet({title:existing?"Update In Library":"Save To Library",cls:"save-sheet",body:h("div",{class:"form"},
-      TL.field("Name",name,"The whole practice is saved: blocks, minutes, notes, length, theme and players."),
+    const s=TL.sheet({title:existing?"Update In Library":"Save To Library",wide:true,cls:"save-sheet",body:h("div",{class:"form"},
+      TL.field("Name",name,"Starts as the practice's title."),
+      h("p",{class:"hint",text:"Check it before it goes in your Library: change any block's minutes or notes, or leave a block out. This only changes the saved copy, not the practice itself."}),
+      timeChips?h("div",{class:"field"},h("span",{class:"label",text:"Start From"}),timeChips.el,h("p",{class:"hint",text:"The timer was used: start from how long each block really ran, or from the plan."})):null,
+      list,totalEl,
+      TL.field("Notes",savedNote,"Kept with the saved practice."),
       existing?h("p",{class:"hint",text:"It's already saved in your Library. Update that copy, or save this as a new one."}):null),
       actions:[h("button",{type:"button",class:"ghost",onclick:()=>s.close()},"Cancel"),h("span",{class:"grow"}),
         existing?h("button",{type:"button",class:"ghost",id:"saveAsNew",onclick:()=>write(TL.newId())},"Save As New"):null,
         h("button",{type:"button",class:"primary",id:"saveConfirm",onclick:()=>write(existing?existing.id:TL.newId(),existing)},existing?"Update":"Save")]});
+    paintRows();
     setTimeout(()=>name.select(),50);
   }
   TL.saveToLibrary=p=>saveToLibrary(p);
@@ -332,11 +368,12 @@
     const p=cur,isT=col==="templates";
     const length=TL.stepper({value:p.length,min:0,max:240,step:5,label:"Length in minutes",onChange:v=>{p.length=v;saveSoon()}});
     const players=TL.stepper({value:p.players,min:0,max:40,step:1,label:"Players expected",onChange:v=>{p.players=v||null;saveSoon()}});
-    const theme=h("input",{type:"text",class:"as-written",value:p.theme||"",id:"pTheme",placeholder:"What this practice works on",autocomplete:"off",oninput:e=>{p.theme=e.target.value;saveSoon()}});
+    const theme=h("input",{type:"text",class:"as-written title-input",value:p.theme||"",id:"pTheme",placeholder:"Name this practice",autocomplete:"off",
+      oninput:e=>{p.theme=e.target.value;if(titleEl&&!isT)paintHeading();saveSoon()}});
     totalsEl=h("div",{class:"totals",id:"planTotals",role:"status"});
     blocksEl=h("ol",{class:"blocks",id:"planBlocks"});
     savedEl=isT?null:h("div",{class:"saved-slot",id:"savedSlot"});
-    let titleEl,top,bar,side=null,runEl=null;
+    let titleEl,top,bar,side=null,runEl=null,paintHeading=()=>{};
     if(isT){
       const name=h("input",{type:"text",class:"as-written",id:"tName",value:p.name||"",placeholder:"Name this practice",autocomplete:"off",oninput:e=>{p.name=e.target.value;saveSoon()}});
       const del=()=>{const gone=TL.byId("templates",cur.id)||cur;clearTimeout(saveTimer);saveTimer=0;cur=null;curCol=null;
@@ -347,13 +384,14 @@
         h("button",{type:"button",class:"primary",id:"tLoad",onclick:()=>{flush();TL.loadIntoPlan("template",cur)}},"Load Into Plan"),
         h("button",{type:"button",class:"ghost danger",id:"planDelete","aria-label":"Delete saved practice",onclick:del},icon(ICONS.trash),h("span",{class:"lbl",text:"Delete"})));
       titleEl=h("p",{class:"hint",text:"A saved practice. Changes here are kept in your Library; Load Into Plan puts a copy into a practice."});
-      top=h("div",{class:"panel form"},TL.field("Name",name),
+      const tNotes=h("textarea",{id:"tNotes",rows:2,class:"as-written",value:p.notes||"",placeholder:"How it went, what to change next time…",oninput:e=>{p.notes=e.target.value;saveSoon()}});
+      top=h("div",{class:"panel form"},TL.field("Title",name,"Its name in the Library; it becomes the practice's title when loaded into Plan."),
         h("div",{class:"field-row"},
           h("div",{class:"field"},h("span",{class:"label",text:"Length (Min)"}),length.el),
           h("div",{class:"field"},h("span",{class:"label",text:"Players Expected"}),players.el)),
-        TL.field("Theme",theme));
+        TL.field("Notes",tNotes));
     }else{
-      const date=h("input",{type:"date",value:p.date||"",id:"pDate",onchange:e=>{p.date=e.target.value;titleEl.textContent=TL.dateLabel(p.date,{long:true});saveSoon()}});
+      const date=h("input",{type:"date",value:p.date||"",id:"pDate",onchange:e=>{p.date=e.target.value;paintHeading();saveSoon()}});
       const start=h("input",{type:"time",value:p.start||"",id:"pStart",onchange:e=>{p.start=e.target.value;saveSoon()}});
       if(!p.season)p.season=TL.practiceSeason(p);
       const season=TL.seasonSelect(p.season,{id:"pSeason",onChange:v=>{p.season=v;saveSoon()}});
@@ -372,13 +410,16 @@
             TL.toast(cur.locked?"Locked. The plan can't be changed until you unlock it.":"Unlocked. You can change the plan again.")}},
           icon(p.locked?LOCK:UNLOCK),h("span",{class:"lbl",text:p.locked?"Unlock":"Lock"})),
         p.locked?null:h("button",{type:"button",class:"ghost danger",id:"planDelete","aria-label":"Delete practice",onclick:del},icon(ICONS.trash),h("span",{class:"lbl",text:"Delete"})));
-      titleEl=h("h3",{class:"editor-title",text:TL.dateLabel(p.date,{long:true})});
+      titleEl=h("div",{class:"editor-heading"});
+      paintHeading=()=>TL.fill(titleEl,h("h3",{class:"editor-title"+(TL.practiceTitle(cur)?" as-written":""),id:"planHeading",text:TL.practiceTitle(cur)||TL.dateLabel(cur.date,{long:true})}),
+        TL.practiceTitle(cur)?h("p",{class:"editor-date",text:TL.dateLabel(cur.date,{long:true})}):null);
+      paintHeading();
       top=h("div",{class:"panel form"},
+        TL.field("Title",theme),
         h("div",{class:"field-row three"},TL.field("Date",date),TL.field("Start Time",start),TL.field("Season",season)),
         h("div",{class:"field-row"},
           h("div",{class:"field"},h("span",{class:"label",text:"Length (Min)"}),length.el),
-          h("div",{class:"field"},h("span",{class:"label",text:"Players Expected"}),players.el)),
-        TL.field("Theme",theme));
+          h("div",{class:"field"},h("span",{class:"label",text:"Players Expected"}),players.el)));
       side=h("aside",{class:"plan-side",id:"planSide"});
       const r=p.run,ran=r&&r.status==="done";
       runEl=h("div",{class:"run-row",id:"runRow"},

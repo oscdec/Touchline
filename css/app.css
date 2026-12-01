@@ -524,3 +524,19 @@ body.running{overflow:hidden}
 .resume-banner{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;background:var(--card);border:1.5px solid var(--coral);border-radius:14px;padding:10px 14px;margin:0 0 12px;font-weight:600}
 .resume-banner span{flex:1 1 220px}
 .more-seasons{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:10px 0}
+/* Practice title (stored as theme) is the practice's main name */
+.card-date{color:var(--soft);font-size:15px;font-weight:600}
+.editor-heading{margin:4px 0 12px}
+.editor-heading .editor-title{margin:0}
+.editor-date{margin:2px 0 0;color:var(--soft);font-weight:600}
+.title-input{font-weight:700;font-size:18px}
+.practice-sum.titled .sheet-head h2{text-transform:none}
+/* Save To Library review */
+.save-blocks{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:46vh;overflow:auto}
+.save-block{border:1px solid var(--line);border-left:4px solid var(--coral);border-radius:12px;padding:8px 10px;display:grid;gap:6px;background:var(--bg)}
+.save-block-top{display:flex;align-items:center;gap:8px}
+.save-block-top .icon-btn{border-color:transparent;margin-left:auto}
+.save-block-t{font-weight:700;overflow-wrap:anywhere}
+.save-block-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.save-block-row .stepper .num{width:64px;flex:none}
+.save-block textarea{min-height:44px;font-size:15px}

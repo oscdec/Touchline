@@ -109,7 +109,7 @@
     view.replaceChildren(
       h("div",{class:"run-top"},
         h("button",{type:"button",class:"run-icon",id:"runClose","aria-label":"Close timer (it keeps running)",onclick:close},icon(ICONS.close)),
-        h("div",{class:"run-head as-written"},h("strong",{text:TL.dateLabel(p.date)}),p.theme?h("span",{text:p.theme}):null),
+        h("div",{class:"run-head as-written"},h("strong",{text:TL.practiceTitle(p)||TL.dateLabel(p.date)}),TL.practiceTitle(p)?h("span",{text:TL.dateLabel(p.date)}):null),
         els.sound=h("button",{type:"button",class:"run-icon",id:"runSound",onclick:()=>{localStorage.setItem("tl.runSound",soundOn()?"off":"on");scheduleChime();paintSound()}})),
       h("div",{class:"run-main"},
         h("div",{class:"run-now"},
@@ -182,7 +182,7 @@
     const saved=p.savedAs&&TL.byId("templates",p.savedAs);
     view.classList.remove("is-over","is-paused");
     view.replaceChildren(h("div",{class:"run-done"},
-      h("div",{class:"run-top"},h("span"),h("div",{class:"run-head as-written"},h("strong",{text:TL.dateLabel(p.date)}),p.theme?h("span",{text:p.theme}):null),h("span")),
+      h("div",{class:"run-top"},h("span"),h("div",{class:"run-head as-written"},h("strong",{text:TL.practiceTitle(p)||TL.dateLabel(p.date)}),TL.practiceTitle(p)?h("span",{text:TL.dateLabel(p.date)}):null),h("span")),
       h("h2",{class:"run-title",text:"Practice Done"}),
       h("p",{class:"run-state",id:"runSummaryTotal",text:`${ran} min, planned ${plan}.`}),
       h("ol",{class:"run-list",id:"runSummary"},rows),

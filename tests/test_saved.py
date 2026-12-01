@@ -26,7 +26,7 @@ with sync_playwright() as p:
     # Build one in the Library.
     pg.click("#savedAddFirst"); pg.wait_for_selector("#tName")
     check("saved-practice editor has no date or season", pg.locator("#pDate").count() == 0 and pg.locator("#pSeason").count() == 0)
-    pg.fill("#tName", "Test Saved One"); pg.fill("#pTheme", "test theme saved")
+    pg.fill("#tName", "Test Saved One"); pg.fill("#tNotes", "test saved note")
     tap(pg, "#planPick"); pg.click("#pickList .pick:has-text('Test Drill A')"); pg.click("#pickList .pick:has-text('Test Drill B')"); pg.click("dialog.pick-sheet .primary")
     pg.fill("[aria-label='Length in minutes']", "45")
     check("totals in saved practice", "35 of 45 min" in pg.inner_text("#planTotals"))
@@ -35,6 +35,7 @@ with sync_playwright() as p:
     t = pg.evaluate("TL.data.templates[0]")
     check("saved practice stored", t and t["name"] == "Test Saved One" and len(t["blocks"]) == 2 and t["length"] == 45)
     pg.click("#planBack"); pg.wait_for_selector("#savedList")
+    check("saved practice keeps its notes", pg.evaluate("TL.data.templates[0].notes") == "test saved note")
     check("listed with tags", "Test Saved One" in pg.inner_text("#savedList") and pg.locator("#savedList .tag.cat").count() == 3)
     pg.screenshot(path=str(SHOTS / "r2b-03-saved-list.png"))
 
@@ -43,7 +44,7 @@ with sync_playwright() as p:
     pg.fill("#loadDate", "2026-12-12"); pg.click("#loadNew")
     pg.wait_for_function("location.hash.startsWith('#plan/')"); pg.wait_for_selector("#planBlocks .block")
     check("new practice made from it", ids(pg) == ["Test Drill A", "Test Drill B"] and pg.input_value("#pDate") == "2026-12-12"
-          and pg.input_value("[aria-label='Length in minutes']") == "45" and pg.input_value("#pTheme") == "test theme saved")
+          and pg.input_value("[aria-label='Length in minutes']") == "45" and pg.input_value("#pTheme") == "Test Saved One")
     wait_save(pg)
     p1 = pg.evaluate("TL.data.practices.find(p=>p.date==='2026-12-12')")
     check("practice remembers where it came from; blocks are copies", p1["from"]["kind"] == "template"
@@ -70,7 +71,7 @@ with sync_playwright() as p:
     pg.evaluate("location.hash='plan/testpast0000000000001'"); pg.wait_for_selector("#planBlocks .block")
     check("finished practice offers Save To Library", pg.is_visible("#saveBanner"))
     pg.click("#saveBanner .primary")
-    check("name defaults to the theme", pg.input_value("#saveName") == "test past theme")
+    check("name defaults to the title", pg.input_value("#saveName") == "test past theme")
     pg.click("#saveConfirm"); wait_save(pg)
     tp = pg.evaluate("TL.data.templates.find(t=>t.fromPractice==='testpast0000000000001')")
     check("saved whole practice to the Library", tp and len(tp["blocks"]) == 2 and tp["length"] == 50)

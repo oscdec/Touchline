@@ -2,7 +2,7 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** No. All four tabs, rounds 2–7 and the 4:11 PM bug fix done; last updated 2026-12-01 16:16 EST.
+**In progress:** No. All four tabs, rounds 2–8 and the 4:11 PM bug fix done; last updated 2026-12-01 16:21 EST.
 
 ## Round 2 (asked 2026-12-01, just after midnight)
 Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Mental**; items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
@@ -42,6 +42,11 @@ Kyle: a "lock" button on practices so the plan can't be changed by accident.
 Kyle: planned a practice halfway, closed the app; on reopening the practice wasn't in the list; "Plan A Practice" then opened what looked like it.
 Cause: practices made before the 3:37 PM season change were filed under Fall 26 (the default then). After it, December counts as Winter 26, and the Plan list showed only the current season, so the practice was hidden behind "No practices in Winter 26 yet". "Plan A Practice" then made a new practice with the same date, start and length, which looked like his.
 - [x] Fixed in touchline-v21 (test: `tests/test_list.py`)
+
+## Round 8 (asked 2026-12-01, 4:15 and 4:17 PM)
+Kyle: rename a practice's "Theme" to "Title", move it to the top, and use it (not the date) as the practice's main name; saving to the Library uses the title as the name. And when saving a completed practice to the Library, a chance to change it first: notes and each block's times.
+- [x] 8a. Title replaces Theme and names the practice everywhere (live in touchline-v23)
+- [x] 8b. Save To Library review step (live in touchline-v23)
 
 ## Ground rules from Kyle
 - **No content.** Do not add any drills, exercises, practice games, sample practices, sample notes or other example content. Build only the app pages; every tab starts empty with clear ways for Kyle to add his own.
@@ -197,3 +202,9 @@ Cause: practices made before the 3:37 PM season change were filed under Fall 26 
 - The calendar now shows every season (the season switch is hidden there).
 - **+ New Practice left untouched isn't kept**: going back without changing anything drops it, so no stray empty practices. Any change (date, length, a block…) keeps it.
 - Kyle may have an extra practice from tapping "Plan A Practice" before the fix: same date as his real one, few or no blocks. Open it and Delete if it's not wanted.
+
+### Round 8: Title, and reviewing before saving to the Library
+- **Title** (was Theme; still stored as `theme`) is the first field of a practice. It's the practice's name: the heading of the practice (the date shows under it), the Plan list and calendar cards, the timer, the notes groups, Insights and the load lists ("Title · Tue, Dec 1"). A practice with no title is named by its date, as before.
+- Loading a saved practice into an untitled practice gives it the saved practice's name as its title. Saved practices have a Title (their name) and no separate theme.
+- **Save To Library now opens a review** before anything is saved: the name (starts as the title); every block with its minutes and notes to change, and an ✕ to leave a block out; the total; and a Notes box for the saved practice. If the timer was used, it starts from the **real times** (each block's real minutes, skipped blocks 0) with a switch to **Planned Times**, and shows "ran 18 · planned 15" beside each block. Changes go into the saved copy only; the practice itself stays as it was run. The saved practice keeps the practice's length.
+- Saved practices have a **Notes** field (also editable later in the Library).
