@@ -439,3 +439,11 @@ body.board-big .tool:disabled{opacity:.45}
 .i-top{display:grid;gap:10px}
 .i-top .i-view{margin:0}
 #insTag{max-width:320px;font-weight:700}
+/* Board zoom buttons, over the pitch's bottom-right corner */
+.pitch-wrap{position:relative}
+.zoom-ctl{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;z-index:2}
+.zoom-ctl button{min-width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.9);color:#24124A;display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:0 10px;font-weight:700;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.25);cursor:pointer}
+.zoom-ctl button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.zoom-ctl button:disabled{opacity:.45;cursor:default}
+.zoom-ctl button[hidden]{display:none}

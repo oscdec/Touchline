@@ -2,7 +2,7 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** No. All four tabs, round 2 and round 3 done; last updated 2026-12-01 06:48 EST.
+**In progress:** No. All four tabs and rounds 2–4 done; last updated 2026-12-01 12:56 EST.
 
 ## Round 2 (asked 2026-12-01, just after midnight)
 Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Mental**; items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
@@ -21,6 +21,10 @@ Kyle: two classes of tags: the **Big 4** (Physical, Tactical, Technical, Mental)
 
 - [x] 3a. Board: undo/redo arrows in the tool strip; press and hold Undo to clear the board; pitch size and Library link move to a Board Options sheet (live in touchline-v15)
 - [x] 3b. Two classes of tags: Big 4 categories and Your Tags (start empty, made as you go; rename/delete in Manage Tags); Insights split into Big 4 and Your Tags views (live in touchline-v16)
+
+## Round 4 (asked 2026-12-01, 12:53 PM)
+Kyle: zoom on the Board, ideally pinch to zoom in and out, with everything drawn scaling as you zoom, to show details.
+- [x] 4a. Board zoom: pinch, pan, + / − / Fit buttons, mouse wheel (live in touchline-v17)
 
 ## Ground rules from Kyle
 - **No content.** Do not add any drills, exercises, practice games, sample practices, sample notes or other example content. Build only the app pages; every tab starts empty with clear ways for Kyle to add his own.
@@ -134,3 +138,10 @@ Kyle: two classes of tags: the **Big 4** (Physical, Tactical, Technical, Mental)
 - **Manage Tags** (link above the Library list, once you have tags): rename a tag everywhere, merge two by renaming one to the other's name, or delete a tag from every item. Changes also reach the tag copies kept in past and saved practices.
 - **Insights has two views**, switched at the top (like Resonant's Course/Practice): **Big 4** (Time By Big 4, Big 4 Over Time) and **Your Tags** (Time By Tag, A Tag Over Time with a tag picker, and Not Worked On: tags in your Library no practice used in the time frame). Totals and Most Used show in both. The view is kept on each device.
 - Your Tags charts use one color (muted violet; light violet in dark mode) since tags aren't a fixed set.
+
+### Round 4: Board zoom
+- **Pinch** with two fingers to zoom in (up to 6×) or out (back to the whole pitch); the spot between your fingers stays put, and moving both fingers moves the view. Players, lines, arrows and pitch markings all scale with the zoom.
+- While zoomed, with **Move** picked, one finger on an empty spot drags the view around (on a piece, it moves the piece as before).
+- **+ and − buttons** sit over the pitch's bottom-right corner, with a **Fit** button (showing the zoom, e.g. "2.7× · Fit") that appears while zoomed and goes back to the whole pitch. A mouse wheel or trackpad pinch zooms too.
+- If the first finger of a pinch had already started drawing or placing something, that's dropped, so pinching never leaves stray marks.
+- Zoom is just the view: drawing, placing and dragging land exactly where you touch at any zoom. It isn't saved with the board; opening a board, switching Full/Half pitch or turning the device starts back at the whole pitch.

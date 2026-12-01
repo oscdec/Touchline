@@ -7,7 +7,10 @@
    Coordinates are pitch units: the full pitch is 100 × 64 (goal to goal along x); the half pitch shows x 0–50.
    The pitch is made as big as the screen allows: it fills the space down to the tab bar, and is drawn standing up
    (same coordinates, turned 90°) whenever that makes it bigger, e.g. on a phone or iPad held upright.
-   Big Screen fills the whole screen with the pitch and a tool strip, for showing the kids. */
+   Big Screen fills the whole screen with the pitch and a tool strip, for showing the kids.
+   Zoom: pinch with two fingers to zoom in and out (and move around while zoomed); with Move picked, one finger on an
+   empty spot also moves the view while zoomed. The + / − / Fit buttons and the mouse wheel do the same. Zoom changes the
+   view only (everything drawn scales with it); it isn't saved with the board. */
 (()=>{
   const {h,icon,ICONS}=TL;
   const NS="http://www.w3.org/2000/svg";
@@ -104,8 +107,8 @@
   function render(svgEl,b,{hit=false,selected=null,thumb=false}={}){
     const half=b.pitch==="half",w=half?W/2:W,turn=!thumb&&upright(b)?90:0;
     svgEl.replaceChildren();defs(svgEl);
-    if(turn)svgEl.setAttribute("viewBox",`${-M} ${-M} ${H+2*M} ${w+2*M}`);
-    else svgEl.setAttribute("viewBox",`${-M} ${-M} ${w+2*M} ${H+2*M}`);
+    svgEl.__base=turn?[-M,-M,H+2*M,w+2*M]:[-M,-M,w+2*M,H+2*M];
+    svgEl.setAttribute("viewBox",svgEl.__base.join(" "));
     svgEl.append(el("rect",{x:-M,y:-M,width:"200",height:"200",fill:"#367848"}));
     const g=el("g",{transform:turn?`translate(${H} 0) rotate(90)`:null});
     svgEl.append(g);pitch(g,half);
@@ -171,7 +174,78 @@
   }
   function changed(){draw();paintTools();saveSoon()}
 
-  function draw(){if(!svg||!cur)return;({world,layer}=render(svg,cur,{hit:true,selected:sel}));}
+  function draw(){if(!svg||!cur)return;({world,layer}=render(svg,cur,{hit:true,selected:sel}));
+    const key=svg.__base.join();if(key!==baseKey){baseKey=key;resetView(false)}applyView()}
+
+  /* ---- Zoom (view only). view.x/y: top-left of what's shown, in the svg's unzoomed coordinates. ---- */
+  const MAXZ=6;
+  let view={z:1,x:0,y:0},baseKey="",zoomCtl=null;
+  function resetView(apply=true){if(!svg||!svg.__base)return;view={z:1,x:svg.__base[0],y:svg.__base[1]};if(apply)applyView()}
+  function applyView(){
+    if(!svg||!svg.__base)return;
+    const [bx,by,bw,bh]=svg.__base;
+    view.z=Math.max(1,Math.min(MAXZ,view.z));
+    const vw=bw/view.z,vh=bh/view.z;
+    view.x=Math.max(bx,Math.min(bx+bw-vw,view.x));view.y=Math.max(by,Math.min(by+bh-vh,view.y));
+    svg.setAttribute("viewBox",`${view.x} ${view.y} ${vw} ${vh}`);
+    svg.dataset.zoom=view.z.toFixed(2);
+    paintZoom();
+  }
+  /* screen point <-> unzoomed svg coordinates (the svg letterboxes its picture in the middle) */
+  function geom(){const r=svg.getBoundingClientRect(),[,,bw,bh]=svg.__base,k1=Math.min(r.width/bw,r.height/bh);
+    return {r,k1,k:k1*view.z,ox:(r.width-bw*k1)/2,oy:(r.height-bh*k1)/2}}
+  function toBase(sx,sy){const g=geom();return {u:view.x+(sx-g.r.left-g.ox)/g.k,v:view.y+(sy-g.r.top-g.oy)/g.k}}
+  /* keep the pitch point A under the screen point (sx, sy) at zoom z */
+  function place(A,sx,sy,z){view.z=Math.max(1,Math.min(MAXZ,z));const g=geom();view.x=A.u-(sx-g.r.left-g.ox)/g.k;view.y=A.v-(sy-g.r.top-g.oy)/g.k;applyView()}
+  function zoomAt(sx,sy,z){place(toBase(sx,sy),sx,sy,z)}
+  function zoomBy(f){const r=svg.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,view.z*f)}
+  function paintZoom(){
+    if(!zoomCtl)return;
+    zoomCtl.querySelector("[data-z=out]").disabled=view.z<=1.001;
+    zoomCtl.querySelector("[data-z=in]").disabled=view.z>=MAXZ-.001;
+    const fitB=zoomCtl.querySelector("[data-z=fit]");fitB.hidden=view.z<=1.001;
+    fitB.querySelector("span").textContent=view.z.toFixed(1).replace(/\.0$/,"")+"× · Fit";
+  }
+
+  /* Pointers: one finger draws with the tool; two fingers pinch to zoom and move the view. */
+  const fingers=new Map();let pinch=null,panning=null;
+  function scrap(){
+    /* a second finger arrived: undo what the first one started */
+    if(!drag)return;const d=drag;drag=null;
+    if(d.kind==="item"&&d.placed){cur.items=cur.items.filter(i=>i!==d.it);history.pop()}
+    else if(d.kind==="item"&&d.moved){Object.assign(cur,JSON.parse(history.pop()))}
+    else if(d.kind==="mark"){cur.marks=cur.marks.filter(m=>m!==d.m)}
+    sel=null;draw();paintTools();saveSoon();
+  }
+  function startPinch(){
+    const [a,b]=[...fingers.values()];
+    const mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+    pinch={d0:Math.max(10,Math.hypot(a.x-b.x,a.y-b.y)),z0:view.z,A:toBase(mid.x,mid.y)};
+  }
+  function pdown(e){
+    if(!cur||e.pointerType==="mouse"&&e.button>0)return;
+    e.preventDefault();try{svg.setPointerCapture(e.pointerId)}catch(_){}
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(fingers.size===2){panning=null;scrap();startPinch();return}
+    if(fingers.size>2||pinch)return;
+    if(tool==="move"&&view.z>1.001&&!hitId(e)){panning={sx:e.clientX,sy:e.clientY,x:view.x,y:view.y};if(sel){sel=null;draw();paintTools()}return}
+    down(e);
+  }
+  function pmove(e){
+    if(!fingers.has(e.pointerId))return;
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch){if(fingers.size<2)return;
+      const [a,b]=[...fingers.values()];
+      place(pinch.A,(a.x+b.x)/2,(a.y+b.y)/2,pinch.z0*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d0);return}
+    if(panning){const g=geom();view.x=panning.x-(e.clientX-panning.sx)/g.k;view.y=panning.y-(e.clientY-panning.sy)/g.k;applyView();return}
+    move(e);
+  }
+  function pup(e){
+    if(!fingers.delete(e.pointerId))return;
+    if(pinch){if(!fingers.size)pinch=null;return}
+    if(panning){panning=null;return}
+    up(e);
+  }
   function pt(e){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(world.getScreenCTM().inverse());
     const w=cur.pitch==="half"?W/2:W;return {x:r1(Math.max(-M+1,Math.min(w+M-1,p.x))),y:r1(Math.max(-M+1,Math.min(H+M-1,p.y)))}}
   const hitId=e=>e.target.closest?.("[data-id]")?.dataset.id||null;
@@ -180,7 +254,6 @@
   function down(e){
     if(!cur)return;
     if(e.button>0)return;
-    e.preventDefault();svg.setPointerCapture(e.pointerId);
     const p=pt(e),id=hitId(e);
     if(tool==="move"){
       const it=id&&cur.items.find(i=>i.id===id);
@@ -270,8 +343,15 @@
     tools.append(delSelBtn);
     svg=document.createElementNS(NS,"svg");svg.setAttribute("class","pitch");svg.setAttribute("id","boardSvg");
     svg.setAttribute("role","img");svg.setAttribute("aria-label","Pitch");
-    svg.addEventListener("pointerdown",down);svg.addEventListener("pointermove",move);
-    svg.addEventListener("pointerup",up);svg.addEventListener("pointercancel",up);
+    svg.addEventListener("pointerdown",pdown);svg.addEventListener("pointermove",pmove);
+    svg.addEventListener("pointerup",pup);svg.addEventListener("pointercancel",pup);
+    svg.addEventListener("wheel",e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,view.z*Math.exp(-e.deltaY*(e.ctrlKey?.01:.0025)))},{passive:false});
+    ["gesturestart","gesturechange"].forEach(ev=>svg.addEventListener(ev,e=>e.preventDefault()));   /* Safari: keep the page itself from zooming */
+    fingers.clear();pinch=panning=null;baseKey="";
+    zoomCtl=h("div",{class:"zoom-ctl",role:"group","aria-label":"Zoom"},
+      h("button",{type:"button","data-z":"fit",id:"zoomFit","aria-label":"Zoom to fit",onclick:()=>resetView()},icon('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),h("span",{text:"Fit"})),
+      h("button",{type:"button","data-z":"out",id:"zoomOut","aria-label":"Zoom out",onclick:()=>zoomBy(1/1.5)},icon('<path d="M6 12h12"/>')),
+      h("button",{type:"button","data-z":"in",id:"zoomIn","aria-label":"Zoom in",onclick:()=>zoomBy(1.5)},icon(ICONS.plus)));
     const del=()=>{const gone=TL.byId("boards",cur.id)||cur;clearTimeout(saveTimer);saveTimer=0;cur=null;TL.remove("boards",gone,"Board");location.hash="board"};
 
     head.hidden=true;
@@ -282,7 +362,7 @@
         h("button",{type:"button",class:"ghost",id:"boardOpts","aria-label":"Board options",onclick:options},icon('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),h("span",{class:"lbl",text:"Options"})),
         h("button",{type:"button",class:"ghost",id:"boardBig","aria-label":"Big screen",onclick:()=>setBig(true)},icon('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),h("span",{class:"lbl",text:"Big Screen"})),
         h("button",{type:"button",class:"ghost danger",id:"boardDelete","aria-label":"Delete board",onclick:del},icon(ICONS.trash),h("span",{class:"lbl",text:"Delete"}))),
-      h("div",{class:"board-stage",id:"boardStage"},tools,h("div",{class:"pitch-wrap",id:"pitchWrap"},svg)));
+      h("div",{class:"board-stage",id:"boardStage"},tools,h("div",{class:"pitch-wrap",id:"pitchWrap"},svg,zoomCtl)));
     setBig(big,true);paintTools();
   }
 

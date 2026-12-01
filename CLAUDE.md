@@ -21,7 +21,7 @@ The app is named **Touchline Football** inside the app (title, header) and **Tou
   - `js/saved.js` (Library → Saved Practices list, collection `templates`; also switches the Library's two sections).
   - `js/calendar.js` (Plan's List | Calendar switch, month grid, `TL.showPractice` "what we did" sheet).
   - `js/notes.js` (notes, and the notes panel beside the planner).
-  - `js/board.js` (boards; `#board/<id>` edits one; pitch sized to the screen and turned to fit; Big Screen; Dribble marks; undo/redo arrows at the start of the tool strip, press and hold undo to clear; Options sheet for pitch size and Goes With).
+  - `js/board.js` (boards; `#board/<id>` edits one; pitch sized to the screen and turned to fit; Big Screen; Dribble marks; undo/redo arrows at the start of the tool strip, press and hold undo to clear; Options sheet for pitch size and Goes With; pinch zoom/pan by changing the svg viewBox, view only, with + / − / Fit buttons).
   - `js/insights.js` (Insights, modeled on Resonant Golf's: Big 4 | Your Tags view switch, time frame row, totals, bars, stacked bars over time, a tag over time, tags not worked on, most used).
   Specs and the defaults chosen are in BUILD.md.
 - Seasons are stored as `"fall-2026"` and shown as "Fall 26"; `TL.practiceSeason(p)` falls back to the date (Jan–Mar winter, Apr–May spring, Jun–Aug summer, Sep–Dec fall). Category minutes: `TL.catMinutes(p)` shares a block's minutes evenly between its categories. Category colors are tokens `--c-physical` etc., validated for color blindness and contrast; change them only after re-running a palette check.
