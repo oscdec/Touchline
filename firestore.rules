@@ -1,0 +1,17 @@
+rules_version = '2';
+
+// Touchline: every read and write is limited to Kyle's account (kyleoday@gmail.com).
+// Phase 2 (published 2026-11-30 after his first sign-in): locked to his Firebase account ID.
+// This file is a copy for reference; the live rules are in the Firebase console
+// (Firestore Database > Rules). Change both together.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isKyle() {
+      return request.auth != null && request.auth.uid == 'h17iYfmSPlhibupUkPCztdsWMjC3';
+    }
+
+    match /{document=**} {
+      allow read, write: if isKyle();
+    }
+  }
+}

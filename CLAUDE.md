@@ -8,6 +8,7 @@ The app is named **Touchline Football** inside the app (title, header) and **Tou
 - `js/app.js` (classic script, runs first): tabs, splash timing, Settings sheet, install prompt, service worker registration. Defines `window.TL` hooks (`showGate`, `hideGate`, `setUser`, `setSync`, `cloudFailed`) that cloud.js calls.
 - `js/cloud.js` (module): Firebase Auth (Google) and Firestore with persistent offline cache. Exposes `window.Cloud`: `Cloud.ready` (resolves with `{user, db}` once the owner is signed in), `Cloud.col(name)`, `Cloud.ref(name, id)`. Firebase SDK is loaded from gstatic at a pinned version (13.4.0); to upgrade, change it in cloud.js and sw.js together.
 - `js/firebase-config.js`: Firebase web config and `OWNER_EMAIL`.
+- `firestore.rules`: reference copy of the live Firestore security rules.
 - `sw.js`: offline cache. App files network-first; Firebase SDK cache-first. Firestore data is not handled by the service worker.
 - `img/crest.svg`: B2 Corner Flag crest with the lettering converted to shapes (no font needed). `icons/`: app icons exported from `icons/icon.svg` (Flag & Arcs).
 - `tests/`: Playwright browser tests for Claude (see tests/README.md); not loaded by the app. Run them before every release.
@@ -18,7 +19,7 @@ The app is named **Touchline Football** inside the app (title, header) and **Tou
 - No build step and no frameworks. Plain HTML, CSS and JS so the files deploy as-is.
 - Relative paths only (the site lives under `/Touchline/`).
 - Synced data goes in Firestore under `coaches/{uid}/<collection>` via `Cloud.col`/`Cloud.ref`. Planned collections: `drills` (Library), `practices` (Plan), `notes`, `boards`, later `games`. Device-only preferences go in localStorage under `tl.` keys: `tl.tab` (last tab), `tl.lastActive` (for the splash), `tl.settings` ({splashHours}).
-- Security: Firestore rules allow reads and writes only for the owner's account (phase 1: verified Google email kyleoday@gmail.com; phase 2 after his first sign-in: his UID). The app also checks `OWNER_EMAIL` and shows "Touchline is private" for any other account. The GitHub Pages domain `oscdec.github.io` must stay in Firebase Authentication → Settings → Authorized domains.
+- Security: Firestore rules allow reads and writes only for the owner's account, by his Firebase UID `h17iYfmSPlhibupUkPCztdsWMjC3` (phase 2, published 2026-11-30 10:09 PM; checked: his signed-in write succeeds, an unsigned REST read gets 403). `firestore.rules` in the repo is a reference copy; the live rules are edited in the Firebase console (Firestore → Rules), so change both together. The app also checks `OWNER_EMAIL` and shows "Touchline is private" for any other account. The GitHub Pages domain `oscdec.github.io` must stay in Firebase Authentication → Settings → Authorized domains.
 - Splash: the crest shows the first time the app is opened each day, and again when it comes back after being away `splashHours` (default 3, set in Settings). Otherwise it opens straight to the last tab used. Tap skips it.
 - Palette "Sunset Kickoff": violet #24124A, coral #EF8A5F, pink #F7B6D2, muted violet #5B3A86, cream #FFF4EC. Coral is under 3:1 on cream, so in light mode it is decoration only; text uses `--accent-ink`.
 - Title Case for buttons, headings and labels; sentences and the user's own text stay as written.
