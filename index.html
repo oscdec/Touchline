@@ -73,13 +73,8 @@
   </main>
   <main class="view" data-tab="notes" hidden>
     <div class="wrap">
-      <h2>Notes</h2>
-      <div class="empty">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 19h4"/></svg>
-        <h3>After Practice</h3>
-        <p>Quick notes tied to each practice. They show up beside the planner when you build the next one.</p>
-        <p class="soon">Coming soon</p>
-      </div>
+      <div class="view-head"><h2>Notes</h2></div>
+      <div id="notesBody"></div>
     </div>
   </main>
 
@@ -127,6 +122,7 @@
 <script src="js/data.js"></script>
 <script src="js/library.js"></script>
 <script src="js/plan.js"></script>
+<script src="js/notes.js"></script>
 <script type="module" src="js/cloud.js" onerror="window.TL&&TL.cloudFailed()"></script>
 </body>
 </html>

@@ -42,10 +42,9 @@
       return;
     }
     const up=all.filter(p=>(p.date||"")>=today).reverse(),past=all.filter(p=>(p.date||"")<today);
-    root.replaceChildren(
+    TL.fill(root,
       up.length?h("section",{},h("h3",{class:"section-title",text:"Coming Up"}),h("ul",{class:"cards one-col",id:"planUpcoming"},up.map(pcard))):null,
       past.length?h("section",{},h("h3",{class:"section-title",text:"Past"}),h("ul",{class:"cards one-col",id:"planPast"},past.map(pcard))):null);
-    [...root.childNodes].forEach(n=>{if(n.nodeType===3)n.remove()});
   }
 
   function newPractice(){
@@ -66,7 +65,7 @@
     if(!totalsEl||!cur)return;
     const u=used(cur),L=cur.length||0,left=L-u;
     const msg=!L?`${u} min planned`:left>0?`${left} min left to fill`:left<0?`${-left} min over`:"Right on time";
-    totalsEl.replaceChildren(
+    TL.fill(totalsEl,
       h("div",{class:"totals-top"},h("strong",{text:L?`${u} of ${L} min`:`${u} min`}),h("span",{class:left<0?"over":"",text:msg})),
       L?h("div",{class:"bar"},h("i",{style:`width:${Math.min(100,u/L*100)}%`,class:left<0?"over":""})):null);
     totalsEl.dataset.used=u;

@@ -225,3 +225,28 @@ select{max-width:100%}
 .pick-status:empty{display:none}
 .plan-side:empty{display:none}
 @media (max-width:430px){.editor-bar .lbl{display:none}.editor-bar .ghost svg{margin-right:0}}
+
+/* ===== Notes ===== */
+.composer{display:grid;gap:10px;margin-bottom:16px}
+.composer-row{display:flex;flex-wrap:wrap;gap:10px}
+.composer-row select{flex:1;min-width:200px}
+.composer-row .primary{flex:none}
+.notes-filters{margin-bottom:4px}
+.notes{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.note{display:flex;align-items:flex-start;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 4px 4px 0}
+.note.pinned{border-color:var(--coral)}
+.note-body{flex:1;min-width:0;display:grid;gap:4px;text-align:left;background:none;border:0;padding:10px 4px 10px 14px;cursor:pointer;font-weight:400;min-height:44px}
+.note-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.note-meta{font-size:13px;color:var(--soft)}
+.pin-btn{border-color:transparent;color:var(--soft)}
+.pin-btn[aria-pressed="true"]{color:var(--accent-ink)}
+.pin-btn[aria-pressed="true"] svg{fill:var(--coral);stroke:var(--accent-ink)}
+.note-group .none,#notesList > .none{color:var(--soft);text-align:center;padding:20px 0}
+.plan-side{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px}
+.side-head{display:flex;align-items:center;justify-content:space-between}
+.side-head h3{font-size:20px}
+.side-title{font-size:13px;font-weight:700;letter-spacing:.05em;color:var(--soft);margin:0 0 6px}
+.notes.compact .note{background:var(--bg)}
+.notes.compact .note-body{padding:8px 4px 8px 12px;font-size:15px}
+.side-add{display:grid;gap:8px}
+.side-add .ghost{justify-self:start}

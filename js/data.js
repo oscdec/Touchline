@@ -56,6 +56,8 @@
     for(const kid of kids.flat(Infinity)){if(kid==null||kid===false)continue;el.append(kid.nodeType?kid:String(kid))}
     return el;
   };
+  /* Replace an element's contents, skipping empty (null/false) parts. */
+  TL.fill=(el,...kids)=>{el.replaceChildren(...kids.flat().filter(k=>k!=null&&k!==false));return el};
   TL.icon=(paths,cls)=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");
     s.setAttribute("viewBox","0 0 24 24");s.setAttribute("aria-hidden","true");if(cls)s.setAttribute("class",cls);s.innerHTML=paths;return s};
   TL.ICONS={

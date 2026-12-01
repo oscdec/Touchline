@@ -56,6 +56,8 @@ with sync_playwright() as p:
     pg.keyboard.type("Test own block")
     pg.click("#planBlocks .block >> nth=2 >> [aria-label=More]")  # 10 -> 15
     check("stepper adds 5", "50 of 60 min" in pg.inner_text("#planTotals"))
+    pg.fill("[aria-label='Length in minutes']", "")
+    check("no length: plain total, no stray text", "50 min planned" in pg.inner_text("#planTotals") and not re.search(r"\bnull\b|undefined", pg.inner_text("body")))
     pg.fill("[aria-label='Length in minutes']", "40")
     check("over length shown", "10 min over" in pg.inner_text("#planTotals"))
 
