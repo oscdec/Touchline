@@ -87,15 +87,14 @@
       h("div",{class:"mix-bar","aria-hidden":"true"},[...TL.CATS,"none"].filter(c=>cm[c]>0).map(c=>h("i",{class:"mix-"+(c==="none"?"none":c.toLowerCase()),style:`width:${cm[c]/total*100}%`}))),
       h("div",{class:"mix-legend"},[...TL.CATS,"none"].filter(c=>cm[c]>0).map(c=>h("span",{},h("i",{class:"mix-"+(c==="none"?"none":c.toLowerCase())}),
         (c==="none"?"Not tagged":c)+" "+Math.round(cm[c])+" min")))):null;
-    const notes=TL.data.notes.filter(n=>n.practiceId===p.id).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+    const notes=(p.notes||"").trim();
     const saved=p.savedAs&&TL.byId("templates",p.savedAs);
     const s=TL.sheet({title:TL.practiceTitle(p)||TL.dateLabel(p.date,{long:true}),wide:true,cls:"practice-sum"+(TL.practiceTitle(p)?" titled":""),body:h("div",{class:"form sum"},
       h("p",{class:"sum-meta as-written"},[TL.practiceTitle(p)?TL.dateLabel(p.date,{long:true}):null,TL.seasonLabel(TL.practiceSeason(p)),p.start?TL.timeLabel(p.start):null,p.length?`${total} of ${p.length} min`:total+" min",
         p.players?TL.plural(p.players,"player"):null].filter(Boolean).join(" · ")),
       mix,
       blocks.length?h("ol",{class:"sum-blocks"},blocks):h("p",{class:"hint",text:"No blocks were planned for this practice."}),
-      notes.length?h("section",{},h("h3",{class:"side-title",text:"Notes"}),h("ul",{class:"notes compact"},notes.map(n=>h("li",{class:"note"},
-        h("div",{class:"note-body"},h("span",{class:"note-text as-written",text:n.text})))))):null,
+      notes?h("section",{id:"sumNotes"},h("h3",{class:"side-title",text:"Practice Notes"}),h("p",{class:"as-written prev-notes",text:notes})):null,
       saved?h("p",{class:"hint as-written",text:"In your Library as “"+TL.templateName(saved)+"”."}):null),
       actions:[
         h("button",{type:"button",class:"ghost",id:"sumOpen",onclick:()=>{s.close();location.hash="plan/"+p.id}},done?"Open In Plan":"Edit In Plan"),

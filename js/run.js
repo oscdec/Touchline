@@ -178,7 +178,10 @@
       return h("li",{class:ran==null?"skipped":""},h("span",{class:"as-written",text:(k+1)+". "+(b.title||"Untitled block")}),
         h("span",{class:"run-list-m",text:ran==null?"skipped":`${ran} min`+(ran!==(b.minutes||0)?` (planned ${b.minutes||0})`:"")}))});
     const ran=Math.round(p.blocks.reduce((s,b)=>s+(b.actualSec||0),0)/60),plan=p.blocks.reduce((s,b)=>s+(b.minutes||0),0);
-    const note=h("textarea",{id:"runNote",rows:3,class:"as-written",placeholder:"How did it go? What to change next time…","aria-label":"Note about this practice"});
+    /* Practice Notes, the same ones beside the plan: saved as you type */
+    let nt=0;
+    const note=h("textarea",{id:"runNote",rows:4,class:"as-written",value:p.notes||"",placeholder:"How did it go? What to change next time…","aria-label":"Practice notes",
+      oninput:e=>{p.notes=e.target.value;clearTimeout(nt);nt=setTimeout(save,500)}});
     const saved=p.savedAs&&TL.byId("templates",p.savedAs);
     view.classList.remove("is-over","is-paused");
     view.replaceChildren(h("div",{class:"run-done"},
@@ -186,11 +189,10 @@
       h("h2",{class:"run-title",text:"Practice Done"}),
       h("p",{class:"run-state",id:"runSummaryTotal",text:`${ran} min, planned ${plan}.`}),
       h("ol",{class:"run-list",id:"runSummary"},rows),
-      h("div",{class:"run-notebox"},note,h("button",{type:"button",class:"run-adj",id:"runNoteSave",onclick:()=>{
-        const t=note.value.trim();if(!t)return;TL.save("notes",{text:t,practiceId:p.id,pinned:false});note.value="";TL.toast("Note saved.")}},"Save Note")),
+      h("div",{class:"run-notebox"},h("label",{class:"label",for:"runNote",text:"Practice Notes"}),note,h("p",{class:"run-state",text:"Saved as you type, with this practice."})),
       h("div",{class:"run-go"},
-        saved?null:h("button",{type:"button",class:"run-pause",id:"runSaveLib",onclick:()=>{TL.saveToLibrary(p)}},"Save To Library"),
-        h("button",{type:"button",class:"run-next",id:"runDone",onclick:close},"Back To Practice"))));
+        saved?null:h("button",{type:"button",class:"run-pause",id:"runSaveLib",onclick:()=>{clearTimeout(nt);save();TL.saveToLibrary(p)}},"Save To Library"),
+        h("button",{type:"button",class:"run-next",id:"runDone",onclick:()=>{clearTimeout(nt);save();close()}},"Back To Practice"))));
   }
   function show(){
     const id=routeId();

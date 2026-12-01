@@ -19,6 +19,8 @@ def add(pg, name, type_="Drill", skills=(), new_skill=None, pmin=None, pmax=None
     if setup: sh.get_by_label("Setup And How It Works").fill(setup)
     sh.locator("#drillSave").click()
     pg.wait_for_selector("dialog.drill-sheet", state="detached")
+    # the first save in a fresh browser can take a moment to reach the list
+    pg.wait_for_function("n=>TL.data.drills.some(d=>d.name===n)", arg=name, timeout=5000)
     pg.wait_for_timeout(150)
 
 def titles(pg):

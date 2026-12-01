@@ -6,7 +6,8 @@
     locked (true: the plan can't be changed until unlocked), savedAs (saved-practice id, once saved to the Library), from ({kind:"template"|"practice", id}), createdAt, updatedAt}
    Firestore coaches/{uid}/templates (saved practices): {name, length, theme, players, blocks, fromPractice, createdAt, updatedAt}
    The current season (TL.currentSeason) is picked at the top of the tab; the list shows that season, or all.
-   Changes save as you type. The Notes tab fills the side panel through TL.planNotesPanel(practice, el).
+   Changes save as you type. Beside the plan: Practice Notes (practice.notes, kept with this practice; still editable
+   when locked) and the notes from the last practice before it. The Notes tab is a separate notepad (js/notes.js).
    TL.loadIntoPlan(kind, item) puts a saved or past practice into a new or upcoming practice. */
 (()=>{
   const {h,icon,ICONS}=TL;
@@ -211,7 +212,7 @@
     };
     const timeChips=timed?TL.chips([["real","Real Times"],["planned","Planned Times"]],{value:"real",name:"Times to save",
       onChange:v=>{useReal=v==="real";rows.forEach(r=>{r.minutes=useReal?r.real:r.planned});paintRows()}}):null;
-    const savedNote=h("textarea",{id:"saveNote",rows:2,class:"as-written",value:existing?.notes||"",placeholder:"How it went, what to change next time…"});
+    const savedNote=h("textarea",{id:"saveNote",rows:2,class:"as-written",value:existing?.notes||p.notes||"",placeholder:"How it went, what to change next time…"});
     const write=(id,keep)=>{
       const blocks=rows.map(({planned,real,...b})=>b);
       const t={...(keep||{}),id,name:name.value.trim()||TL.templateName(p),length:p.length||null,theme:p.theme||"",players:p.players||null,
@@ -391,12 +392,12 @@
           h("div",{class:"field"},h("span",{class:"label",text:"Players Expected"}),players.el)),
         TL.field("Notes",tNotes));
     }else{
-      const date=h("input",{type:"date",value:p.date||"",id:"pDate",onchange:e=>{p.date=e.target.value;paintHeading();saveSoon()}});
+      const date=h("input",{type:"date",value:p.date||"",id:"pDate",onchange:e=>{p.date=e.target.value;paintHeading();paintLast();saveSoon()}});
       const start=h("input",{type:"time",value:p.start||"",id:"pStart",onchange:e=>{p.start=e.target.value;saveSoon()}});
       if(!p.season)p.season=TL.practiceSeason(p);
       const season=TL.seasonSelect(p.season,{id:"pSeason",onChange:v=>{p.season=v;saveSoon()}});
       const copy=()=>{flush();const c=JSON.parse(JSON.stringify(cur));
-        c.id=TL.newId();c.date=TL.today();c.season=TL.currentSeason();c.blocks=copyBlocks(c.blocks);delete c.savedAs;delete c.locked;delete c.run;
+        c.id=TL.newId();c.date=TL.today();c.season=TL.currentSeason();c.blocks=copyBlocks(c.blocks);delete c.savedAs;delete c.locked;delete c.run;delete c.notes;delete c.notesFrom;
         open(c);TL.toast("Copied. You're now in the new practice.")};
       const del=()=>{const gone=TL.byId("practices",cur.id)||cur;clearTimeout(saveTimer);saveTimer=0;cur=null;curCol=null;
         TL.remove("practices",gone,"Practice");location.hash="plan"};
@@ -445,7 +446,23 @@
             isT?null:h("button",{type:"button",class:"ghost",id:"planLoad",onclick:loadFrom},"Load A Saved Or Past Practice"))),
         side));
     renderBlocks();
-    if(side){if(TL.planNotesPanel)TL.planNotesPanel(cur,side);else side.remove()}
+    if(side)paintSide(side);
+  }
+
+  /* Beside the plan: this practice's notes, and the notes from the practice before it. */
+  function paintSide(side){
+    const notes=h("textarea",{id:"practiceNotes",rows:6,class:"as-written",value:cur.notes||"",placeholder:"How it went, what to change next time…",
+      "aria-label":"Practice notes",oninput:e=>{cur.notes=e.target.value;saveSoon()}});
+    TL.fill(side,h("div",{class:"side-head"},h("h3",{text:"Practice Notes"})),notes,
+      h("p",{class:"hint",text:"Kept with this practice, and shown beside the plan when you build the next one."}),
+      h("div",{id:"sideLast"}));
+    paintLast();
+  }
+  function paintLast(){
+    const el=document.getElementById("sideLast");if(!el||!cur)return;
+    const prev=TL.sortedPractices().find(x=>x.id!==cur.id&&(x.date||"")<(cur.date||"")&&(x.notes||"").trim());
+    TL.fill(el,prev?h("section",{class:"side-sec"},h("h4",{class:"side-title as-written",text:"From "+TL.practiceLabel(prev)}),
+      h("p",{class:"as-written prev-notes",text:prev.notes})):null);
   }
 
   function render(){
@@ -467,8 +484,9 @@
       cur=null;curCol=null;renderEditor(r.id,r.col);return}
     if(!cur){renderEditor(r.id,r.col);return}
     if(e.detail==="templates")paintSaved();
+    if(e.detail==="practices"&&curCol==="practices")paintLast();
     if(e.detail==="drills"&&!root.contains(document.activeElement))renderBlocks();
   });
-  TL.planRefresh=()=>{if(cur&&curCol==="practices"&&TL.planNotesPanel){const side=document.getElementById("planSide");if(side)TL.planNotesPanel(cur,side)}};
+  TL.planOpenId=()=>cur&&curCol==="practices"?cur.id:null;
   render();
 })();

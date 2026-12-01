@@ -25,7 +25,7 @@ with sync_playwright() as p:
     pg.click(f"#calGrid [data-date='{month}-01'] .cal-day")
     sh = pg.locator("dialog.practice-sum")
     txt = sh.inner_text()
-    check("What We Did: blocks, minutes, times, notes", "Test Cal Drill" in txt and "20 min" in txt and "5:00" in txt and "test block note" in txt and "test cal note" in txt)
+    check("What We Did: blocks, minutes, times, Practice Notes", "Test Cal Drill" in txt and "20 min" in txt and "5:00" in txt and "test block note" in txt and "test cal note" in txt)
     check("category mix: shared minutes", "Technical 10 min" in txt and "Physical 10 min" in txt and "Not tagged 10 min" in txt)
     pg.screenshot(path=str(SHOTS / "r2c-02-summary-ipad.png"))
     # Save To Library from here (if the practice date has come).

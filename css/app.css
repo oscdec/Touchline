@@ -540,3 +540,10 @@ body.running{overflow:hidden}
 .save-block-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
 .save-block-row .stepper .num{width:64px;flex:none}
 .save-block textarea{min-height:44px;font-size:15px}
+/* Practice Notes */
+.prev-notes{white-space:pre-wrap;margin:0;font-size:15px}
+#practiceNotes{min-height:140px}
+.run-notebox{text-align:left}
+.run-notebox .label{color:#F7B6D2}
+.run-notebox .run-state{font-size:14px}
+.notes-search{margin:0 0 10px}

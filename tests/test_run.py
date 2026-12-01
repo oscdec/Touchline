@@ -65,8 +65,9 @@ with sync_playwright() as p:
     pg.click("#runEnd"); pg.click("#runEndYes"); pg.wait_for_selector(".run-done")
     summ = pg.inner_text("#runSummary")
     check("summary: real vs planned, skipped blocks", "planned 2" in summ and "skipped" in summ)
-    pg.fill("#runNote", "test run note"); pg.click("#runNoteSave"); pg.wait_for_timeout(200)
-    check("note from the summary is tied to the practice", pg.evaluate("TL.data.notes.find(n=>n.text==='test run note').practiceId") == "testrun00000000000001")
+    pg.fill("#runNote", "test run note"); pg.wait_for_timeout(700)
+    check("Practice Notes after the timer save with the practice", pg.evaluate("TL.byId('practices','testrun00000000000001').notes") == "test run note"
+          and pg.evaluate("TL.data.notes.length") == 0)
     pg.screenshot(path=str(SHOTS / "run-03-summary-ipad.png"))
     pg.click("#runDone"); pg.wait_for_selector("#runRow")
     check("practice shows the run", "Run on" in pg.inner_text("#runRow"))
