@@ -92,6 +92,7 @@
     const s=TL.sheet({title:TL.practiceTitle(p)||TL.dateLabel(p.date,{long:true}),wide:true,cls:"practice-sum"+(TL.practiceTitle(p)?" titled":""),body:h("div",{class:"form sum"},
       h("p",{class:"sum-meta as-written"},[TL.practiceTitle(p)?TL.dateLabel(p.date,{long:true}):null,TL.seasonLabel(TL.practiceSeason(p)),p.start?TL.timeLabel(p.start):null,p.length?`${total} of ${p.length} min`:total+" min",
         p.players?TL.plural(p.players,"player"):null].filter(Boolean).join(" · ")),
+      p.noInsights?h("p",{class:"hint",id:"sumOut",text:"Left out of Insights (cancelled or didn't happen)."}):null,
       mix,
       blocks.length?h("ol",{class:"sum-blocks"},blocks):h("p",{class:"hint",text:"No blocks were planned for this practice."}),
       notes?h("section",{id:"sumNotes"},h("h3",{class:"side-title",text:"Practice Notes"}),h("p",{class:"as-written prev-notes",text:notes})):null,

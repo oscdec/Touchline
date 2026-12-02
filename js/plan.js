@@ -52,7 +52,8 @@
     const u=used(p),over=p.length&&u>p.length;
     return h("li",{},h("button",{type:"button",class:"card practice-card","data-id":p.id,onclick:()=>{location.hash="plan/"+p.id}},
       h("div",{class:"card-top"},h("span",{class:"card-title"+(TL.practiceTitle(p)?" as-written":""),text:TL.practiceTitle(p)||TL.dateLabel(p.date,{long:true})}),
-        h("span",{class:"pills"},p.locked?h("span",{class:"pill pill-lock",title:"Locked"},icon(LOCK),"Locked"):null,
+        h("span",{class:"pills"},p.noInsights?h("span",{class:"pill pill-out",title:"Left out of Insights"},"Not Counted"):null,
+          p.locked?h("span",{class:"pill pill-lock",title:"Locked"},icon(LOCK),"Locked"):null,
           p.date===TL.today()?h("span",{class:"pill",text:"Today"}):null)),
       TL.practiceTitle(p)?h("div",{class:"card-date",text:TL.dateLabel(p.date,{long:true})}):null,
       h("div",{class:"card-meta"},allSeasons||TL.practiceSeason(p)!==TL.currentSeason()?h("span",{class:"season-tag",text:TL.seasonLabel(TL.practiceSeason(p))}):null,h("span",{class:over?"over":"",text:summary(p)})),
@@ -111,6 +112,22 @@
   TL.newPracticeOn=date=>open(blankPractice(date),{fresh:true});
   /* Open a practice in the editor from an up-to-date copy (the timer hands its copy back this way). */
   TL.planShow=p=>{leave();cur=JSON.parse(JSON.stringify(p));cur.blocks=cur.blocks||[];curCol="practices";location.hash="plan/"+p.id};
+  /* Count In Insights (2026-12-02): on unless the practice was cancelled or didn't happen (practice.noInsights).
+     A practice run without the timer still counts, by its planned times, once its date has passed. Works when locked. */
+  function insightsSwitch(p){
+    const on=!p.noInsights,r=p.run;
+    const why=!on?"Left out of Insights: for a practice that was cancelled or didn't happen.":
+      r&&r.status==="done"?"Counts with the timer's real times.":
+      r?"Counts with the timer's times once it's finished.":
+      (p.date||"")>TL.today()?"Counts once its date has passed, with the planned times. No timer needed.":
+      "Counts with the planned times (the timer wasn't used).";
+    return h("div",{class:"insights-row"+(on?"":" is-off"),id:"planInsights"},
+      h("button",{type:"button",class:"switch",role:"switch",id:"planCountIt","aria-checked":on?"true":"false",onclick:()=>{
+          if(cur.noInsights)delete cur.noInsights;else cur.noInsights=true;flush();renderEditor(cur.id,"practices");
+          TL.toast(cur.noInsights?"Left out of Insights.":"Counts in Insights again.",{ms:2000})}},
+        h("span",{class:"switch-track","aria-hidden":"true"},h("i")),h("span",{class:"switch-label",text:"Count In Insights"})),
+      h("span",{class:"hint",id:"planInsightsWhy",text:why}));
+  }
   /* Discard Run: for a run started by accident (run.js TL.askDiscardRun) */
   function discardBtn(){return h("button",{type:"button",class:"ghost",id:"planDiscard",onclick:()=>{flush();
     TL.askDiscardRun(JSON.parse(JSON.stringify(cur)),q=>{Object.keys(cur).forEach(k=>delete cur[k]);Object.assign(cur,q);flush();renderEditor(cur.id,"practices");
@@ -244,7 +261,7 @@
   function paintSaved(){
     if(!savedEl||!cur||curCol!=="practices")return;
     const t=cur.savedAs&&TL.byId("templates",cur.savedAs);
-    const done=(cur.date||"")<=TL.today()&&cur.blocks.length;
+    const done=(cur.date||"")<=TL.today()&&cur.blocks.length&&!cur.noInsights;   // not for a cancelled practice
     TL.fill(savedEl,
       t?h("p",{class:"saved-line as-written"},"In your Library as “"+TL.templateName(t)+"”. ",h("a",{class:"link-btn",href:"#library/saved/"+t.id},"Open")):
       done?h("div",{class:"save-banner",id:"saveBanner"},h("span",{text:"Practice done? Save the whole thing to your Library to use again."}),
@@ -436,8 +453,7 @@
                    h("button",{type:"button",class:"primary",id:"planRestart",onclick:()=>{s.close();startRun(true)}},"Start Again")]})}},"Start Again"),discardBtn()]:
         h("button",{type:"button",class:"primary big",id:"planStart",disabled:!p.blocks.length,onclick:()=>startRun(true)},icon('<path d="M8 5v14l11-7z"/>'),"Start Practice"),
         !r&&!p.blocks.length?h("span",{class:"hint",text:"Add blocks, then start the timer at practice."}):null,
-        p.noInsights?h("div",{class:"run-row-out",id:"planOut"},h("span",{text:"Left out of Insights."}),
-          h("button",{type:"button",class:"link-btn",id:"planCountIt",onclick:()=>{delete cur.noInsights;flush();renderEditor(cur.id,"practices");TL.toast("This practice counts in Insights again.",{ms:2000})}},"Count It Again")):null);
+        insightsSwitch(p));
     }
     const lockNote=!isT&&p.locked?h("div",{class:"lock-banner",id:"lockBanner"},icon(LOCK),
       h("span",{text:"Locked. The plan can't be changed. You can still run the timer, copy it or save it to the Library."}),
