@@ -2,9 +2,11 @@
    #board lists boards; #board/<id> opens one to draw on.
    Firestore coaches/{uid}/boards, one document per board:
    {name, pitch: "full"|"half", drillId (Library item it goes with, or none),
-    items: [{id, k: "a"|"b"|"ball"|"cone"|"goal", x, y, n (player number), r (goal: degrees it faces; 0 = opening to the right)}],
+    items: [{id, k: "a"|"b"|"ball"|"cone"|"goal"|"text", x, y, n (player number), r (goal: degrees it faces; 0 = opening to the right),
+             t (text: the words, shown in a small box that always reads upright)}],
     lines: false hides the field markings except the touchlines, goal lines and full-size goals (missing = shown),
-    marks: [{id, k: "pass"|"run"|"dribble"|"draw", pts: [x1,y1,x2,y2,...]}], createdAt, updatedAt}
+    marks: [{id, k: "pass"|"run"|"dribble"|"draw"|"line", pts: [x1,y1,x2,y2,...]}], createdAt, updatedAt}
+   ("line" is a plain straight line, e.g. the edge of a smaller pitch; it snaps straight across or along when nearly so.)
    Coordinates are pitch units: the full pitch is 100 × 64 (goal to goal along x); the half pitch shows x 0–50.
    The pitch is made as big as the screen allows: it fills the space down to the tab bar, and is drawn standing up
    (same coordinates, turned 90°) whenever that makes it bigger, e.g. on a phone or iPad held upright.
@@ -31,6 +33,8 @@
     ["run","Run",'<path d="M4 18L19 6" stroke-dasharray="3 3"/><path d="M13 6h6v6"/>'],
     ["dribble","Dribble",'<path d="M3 17c1.5-3 3.5 1 5-2s3.5 1 5-2 3-1 4-3"/><path d="M14 7h5v5"/>'],
     ["draw","Draw",'<path d="M4 17c3-6 5 2 8-4s5-6 8-3"/>'],
+    ["line","Line",'<path d="M5 19L19 5"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/>'],
+    ["text","Text",'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 9h8M12 9v7"/>'],
     ["erase","Erase",'<path d="M5 15l8-9 6 6-7 8H8z"/><path d="M9 20h11"/>'],
   ];
 
@@ -65,7 +69,8 @@
     if(half){g.append(el("path",{d:`M${w} ${H/2-8}A8 8 0 0 0 ${w} ${H/2+8}`,...L}));g.append(el("circle",{cx:w,cy:H/2,r:.45,fill:"#fff"}))}
     else{g.append(el("path",{d:`M${W/2} 0V${H}`,...L}));g.append(el("circle",{cx:W/2,cy:H/2,r:8,...L}));g.append(el("circle",{cx:W/2,cy:H/2,r:.45,fill:"#fff"}));end(W,-1)}
   }
-  const COLORS={pass:"#FFFFFF",run:"#F7B6D2",dribble:"#FFFFFF",draw:"#FFE27A"};
+  const COLORS={pass:"#FFFFFF",run:"#F7B6D2",dribble:"#FFFFFF",draw:"#FFE27A",line:"#FFFFFF"};
+  const NO_HEAD={draw:1,line:1};
   /* A dribble is drawn as a wavy line from start to end, with a short straight bit before the arrowhead. */
   function wavy(x1,y1,x2,y2){
     const L=Math.hypot(x2-x1,y2-y1);if(L<.01)return `M${x1} ${y1}`;
@@ -93,8 +98,8 @@
       const grp=el("g",{"data-id":m.id,class:"mark"+(selected===m.id?" sel":"")});
       if(hit)grp.append(el("path",{d,fill:"none",stroke:"transparent","stroke-width":4,"stroke-linecap":"round",class:"hit"}));
       if(selected===m.id)grp.append(el("path",{d,fill:"none",stroke:"rgba(36,18,74,.55)","stroke-width":1.6,"stroke-linecap":"round","stroke-linejoin":"round"}));
-      grp.append(el("path",{d:line,fill:"none",stroke:COLORS[m.k]||"#fff","stroke-width":m.k==="draw"?.6:.55,"stroke-linecap":"round","stroke-linejoin":"round",
-        "stroke-dasharray":m.k==="run"?"1.6 1.2":null,"marker-end":m.k==="draw"?null:`url(#ah-${m.k})`}));
+      grp.append(el("path",{d:line,fill:"none",stroke:COLORS[m.k]||"#fff","stroke-width":m.k==="line"?.7:m.k==="draw"?.6:.55,"stroke-linecap":"round","stroke-linejoin":"round",
+        "stroke-dasharray":m.k==="run"?"1.6 1.2":null,"marker-end":NO_HEAD[m.k]?null:`url(#ah-${m.k})`}));
       g.append(grp);
     }
   }
@@ -104,7 +109,20 @@
   const itemTf=it=>`translate(${it.x} ${it.y})`+(it.r?` rotate(${it.r})`:"");
   function drawItems(g,items,{hit=false,selected=null,turn=0}={}){
     for(const it of items){
-      const grp=el("g",{"data-id":it.id,class:"item"+(selected===it.id?" sel":""),transform:itemTf(it)});
+      const grp=el("g",{"data-id":it.id,class:"item"+(it.k==="text"?" text-item":"")+(selected===it.id?" sel":""),transform:itemTf(it)});
+      if(it.k==="text"){
+        /* a small violet box with cream words, centred on (x, y), always upright */
+        const s=String(it.t||""),fs=2.2,pad=.9,tw=Math.max(2,s.length*fs*.56),bw=tw+2*pad,bh=fs+2*pad;
+        const inner=el("g",{transform:turn?`rotate(${-turn})`:null});
+        const box=el("rect",{x:-bw/2,y:-bh/2,width:bw,height:bh,rx:.7,fill:"rgba(36,18,74,.86)",
+          stroke:selected===it.id?"#FFE27A":"rgba(255,244,236,.55)","stroke-width":selected===it.id?.45:.18});
+        const tx=el("text",{"text-anchor":"middle","dominant-baseline":"central","font-size":fs,"font-weight":600,fill:"#FFF4EC","font-family":"system-ui,sans-serif"});
+        tx.textContent=s;inner.append(box,tx);grp.append(inner);g.append(grp);
+        /* fit the box to the real width once it's on screen (the guess above is for pictures not yet shown) */
+        try{if(tx.isConnected){const real=tx.getComputedTextLength();if(real>0){const w2=real+2*pad;box.setAttribute("x",-w2/2);box.setAttribute("width",w2)}}}catch(_){}
+        if(hit)inner.prepend(el("rect",{x:-Math.max(bw,8)/2-1,y:-bh/2-1.2,width:Math.max(bw,8)+2,height:bh+2.4,fill:"transparent",class:"hit"}));
+        continue;
+      }
       if(hit)grp.append(el("circle",{r:4,fill:"transparent",class:"hit"}));
       if(selected===it.id)grp.append(el("circle",{r:3.2,fill:"none",stroke:"#FFE27A","stroke-width":.5}));
       if(it.k==="a"||it.k==="b"){
@@ -298,7 +316,12 @@
       if(tool==="goal")it.r=cur.pitch==="half"||p.x<W/2?180:0;   // opening faces the nearest end goal (the half pitch has one, on the left)
       cur.items.push(it);sel=null;drag={kind:"item",it,dx:0,dy:0,moved:true,placed:true};changed();return;
     }
-    /* pass, run, draw */
+    if(tool==="text"){
+      /* tap an existing text to change it, or an empty spot to add one; the box opens when the finger lifts */
+      const ex=id&&cur.items.find(i=>i.id===id&&i.k==="text");
+      drag={kind:"text",p,it:ex||null};return;
+    }
+    /* pass, run, dribble, draw, line */
     const m={id:TL.newId().slice(0,8),k:tool,pts:[p.x,p.y,p.x,p.y]};
     drag={kind:"mark",m};cur.marks.push(m);draw();
   }
@@ -313,6 +336,11 @@
       const a=drag.m.pts;
       if(drag.m.k==="draw"){const lx=a[a.length-2],ly=a[a.length-1];
         if(Math.hypot(p.x-lx,p.y-ly)>=.8&&a.length<600)a.push(p.x,p.y)}
+      else if(drag.m.k==="line"){
+        /* snap straight across or straight along the pitch when within about 6° */
+        let x=p.x,y=p.y;const dx=x-a[0],dy=y-a[1],ang=Math.abs(Math.atan2(dy,dx)*180/Math.PI);
+        if(ang<6||ang>174)y=a[1];else if(Math.abs(ang-90)<6)x=a[0];
+        a[2]=x;a[3]=y}
       else{a[2]=p.x;a[3]=p.y}
       draw();
     }else if(drag.kind==="erase"){
@@ -324,6 +352,7 @@
   function up(){
     if(!drag||!cur){drag=null;return}
     const d=drag;drag=null;
+    if(d.kind==="text"){editText(d.it,d.p);return}
     if(d.kind==="item"&&d.moved)changed();
     if(d.kind==="mark"){
       const a=d.m.pts,len=Math.hypot(a[a.length-2]-a[0],a[a.length-1]-a[1]);
@@ -333,13 +362,34 @@
     }
   }
 
-  let toolBtns={},undoBtn=null,redoBtn=null,delSelBtn=null,turnBtn=null,linesBtn=null;
+  /* Add a text box at p, or change an existing one (it). Emptying an existing one removes it. */
+  function editText(it,p){
+    const input=h("input",{type:"text",class:"as-written",id:"boardTextInput",maxlength:60,autocomplete:"off",value:it?it.t||"":"",
+      placeholder:"e.g. Small-sided 4v4","aria-label":"Text"});
+    const ok=()=>{
+      const v=input.value.trim().replace(/\s+/g," ");s.close();if(!cur)return;
+      if(it){const live=cur.items.find(i=>i.id===it.id);if(!live||v===live.t)return;
+        remember();if(v)live.t=v;else{cur.items=cur.items.filter(i=>i!==live);sel=null}changed();return}
+      if(!v)return;
+      remember();const n={id:TL.newId().slice(0,8),k:"text",x:p.x,y:p.y,t:v};cur.items.push(n);sel=null;changed();
+    };
+    input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();ok()}});
+    const s=TL.sheet({title:it?"Change Text":"Add Text",cls:"text-sheet",
+      body:h("div",{class:"form"},TL.field("Text",input),
+        h("p",{class:"hint",text:it?"Clear it to remove the text from the board. With Move picked you can drag it.":"Shows in a small box where you tapped. With Move picked you can drag it; tap it with Text picked to change it."})),
+      actions:[h("span",{class:"grow"}),h("button",{type:"button",class:"ghost",onclick:()=>s.close()},"Cancel"),
+        h("button",{type:"button",class:"primary",id:"boardTextOk",onclick:ok},it?"Save":"Add")]});
+    setTimeout(()=>{input.focus();if(it)input.select()},50);
+  }
+
+  let toolBtns={},undoBtn=null,redoBtn=null,delSelBtn=null,turnBtn=null,linesBtn=null,editBtn=null;
   function paintTools(){
     Object.entries(toolBtns).forEach(([k,b])=>b.setAttribute("aria-pressed",k===tool?"true":"false"));
     if(undoBtn)undoBtn.classList.toggle("dim",!history.length);
     if(redoBtn)redoBtn.disabled=!future.length;
     if(delSelBtn)delSelBtn.hidden=!(tool==="move"&&sel&&(cur.items.some(i=>i.id===sel)||cur.marks.some(m=>m.id===sel)));
     if(turnBtn)turnBtn.hidden=!(tool==="move"&&sel&&cur.items.some(i=>i.id===sel&&i.k==="goal"));
+    if(editBtn)editBtn.hidden=!(tool==="move"&&sel&&cur.items.some(i=>i.id===sel&&i.k==="text"));
     if(linesBtn)linesBtn.setAttribute("aria-pressed",cur&&cur.lines===false?"false":"true");
     if(svg)svg.dataset.tool=tool;
   }
@@ -370,13 +420,17 @@
     turnBtn=h("button",{type:"button",class:"tool",id:"boardTurn",hidden:true,"aria-label":"Turn the goal",onclick:()=>{
       const g=cur.items.find(i=>i.id===sel&&i.k==="goal");if(!g)return;remember();g.r=((g.r||0)+45)%360;changed()}},
       icon('<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>'),h("span",{text:"Turn"}));
+    /* Change a selected text box */
+    editBtn=h("button",{type:"button",class:"tool",id:"boardEditText",hidden:true,"aria-label":"Change the text",onclick:()=>{
+      const t=cur.items.find(i=>i.id===sel&&i.k==="text");if(t)editText(t)}},
+      icon('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>'),h("span",{text:"Edit"}));
     /* Field markings on/off (touchlines and goal lines always stay) */
     linesBtn=h("button",{type:"button",class:"tool tool-toggle",id:"boardLines","aria-label":"Field lines (touchlines, goal lines and goals always show)",onclick:()=>{
       remember();if(cur.lines===false)delete cur.lines;else cur.lines=false;changed()}},
       icon('<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/><circle cx="12" cy="12" r="3"/><path d="M3 9h3v6H3M21 9h-3v6h3"/>'),h("span",{text:"Lines"}));
     tools.prepend(h("button",{type:"button",class:"tool big-only",id:"bigClose","aria-label":"Close big screen",onclick:()=>setBig(false)},icon(ICONS.close),h("span",{text:"Close"})),
       undoBtn,redoBtn,linesBtn,h("span",{class:"tool-gap","aria-hidden":"true"}));
-    tools.append(turnBtn,delSelBtn);
+    tools.append(turnBtn,editBtn,delSelBtn);
     svg=document.createElementNS(NS,"svg");svg.setAttribute("class","pitch");svg.setAttribute("id","boardSvg");
     svg.setAttribute("role","img");svg.setAttribute("aria-label","Pitch");
     svg.addEventListener("pointerdown",pdown);svg.addEventListener("pointermove",pmove);

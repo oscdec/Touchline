@@ -292,6 +292,49 @@ with sync_playwright() as p:
     check("list picture follows the lines setting", pg.evaluate("document.querySelector('#boardList svg.thumb > g').children.length") == full - 15)
     ctx.close()
 
+    # Line and Text tools (2026-12-01 9:47 PM).
+    ctx, pg = open_app(b, errors, "board", viewport={"width": 1180, "height": 820})
+    pg.click("#boardAddFirst"); pg.wait_for_selector("#boardSvg"); pg.wait_for_timeout(200)
+    check("Line and Text tools in the strip", pg.is_visible(".tool[data-tool=line]") and pg.is_visible(".tool[data-tool=text]"))
+    tool(pg, "line"); drag(pg, [(30, 5), (30.8, 30), (31.5, 59)])        # nearly straight down: snaps
+    tool(pg, "line"); drag(pg, [(60, 10), (80, 50)])                     # slanted: kept as drawn
+    ms = cur(pg)["marks"]
+    check("two lines saved", [m["k"] for m in ms] == ["line", "line"])
+    check("a nearly straight line snaps straight", ms[0]["pts"][2] == ms[0]["pts"][0] and abs(ms[0]["pts"][3] - 59) < 1)
+    check("a slanted line stays as drawn", abs(ms[1]["pts"][2] - 80) < 1 and abs(ms[1]["pts"][3] - 50) < 1)
+    check("lines have no arrowhead", pg.evaluate("[...document.querySelectorAll('#boardSvg .mark path:not(.hit)')].every(e=>!e.getAttribute('marker-end'))"))
+    tool(pg, "text"); click_at(pg, 50, 20); pg.wait_for_selector("#boardTextInput")
+    check("Text opens a box to type in", pg.is_visible("dialog.text-sheet"))
+    pg.fill("#boardTextInput", "Small pitch 4v4"); pg.screenshot(path=str(SHOTS / "board-16-text-sheet.png")); pg.click("#boardTextOk")
+    its = cur(pg)["items"]
+    check("text placed where tapped", len(its) == 1 and its[0]["k"] == "text" and its[0]["t"] == "Small pitch 4v4" and abs(its[0]["x"] - 50) < 1)
+    check("text shows on the board", "Small pitch 4v4" in pg.evaluate("document.querySelector('#boardSvg .text-item').textContent"))
+    tool(pg, "text"); click_at(pg, 70, 55); pg.wait_for_selector("#boardTextInput"); pg.click("dialog.text-sheet .ghost")
+    check("cancel adds nothing", len(cur(pg)["items"]) == 1)
+    tool(pg, "move"); drag(pg, [(50, 20), (45, 40)])
+    it = cur(pg)["items"][0]
+    check("text can be dragged", abs(it["y"] - 40) < 1.5)
+    click_at(pg, 45, 40)
+    check("Edit shows for selected text", pg.is_visible("#boardEditText") and pg.is_hidden("#boardTurn"))
+    pg.screenshot(path=str(SHOTS / "board-17-line-text.png"))
+    pg.click("#boardEditText"); pg.wait_for_selector("#boardTextInput")
+    pg.fill("#boardTextInput", "Half-width 4v4"); pg.keyboard.press("Enter"); pg.wait_for_timeout(100)
+    check("Edit changes the text", cur(pg)["items"][0]["t"] == "Half-width 4v4")
+    pg.click("#boardUndo")
+    check("undo brings the old text back", cur(pg)["items"][0]["t"] == "Small pitch 4v4")
+    tool(pg, "text"); click_at(pg, 45, 40); pg.wait_for_selector("#boardTextInput")
+    pg.fill("#boardTextInput", ""); pg.click("#boardTextOk")
+    check("clearing the text removes it", len(cur(pg)["items"]) == 0)
+    pg.click("#boardUndo")
+    tool(pg, "erase"); click_at(pg, 30, 30)
+    check("Erase removes a line", len(cur(pg)["marks"]) == 1)
+    # phone upright: text still reads upright
+    pg.set_viewport_size({"width": 390, "height": 844}); pg.wait_for_timeout(400)
+    rot = pg.evaluate("(()=>{const t=document.querySelector('#boardSvg .text-item text');const m=t.getScreenCTM();return Math.round(Math.atan2(m.b,m.a)*180/Math.PI)})()")
+    check("text reads upright when the pitch is turned", rot == 0)
+    pg.screenshot(path=str(SHOTS / "board-18-text-phone.png"))
+    ctx.close()
+
     b.close()
     real = real_errors(errors)
     check("no script errors" + ("" if not real else ": " + " | ".join(real[:3])), not real)
