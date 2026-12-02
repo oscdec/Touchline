@@ -547,3 +547,7 @@ body.running{overflow:hidden}
 .run-notebox .label{color:#F7B6D2}
 .run-notebox .run-state{font-size:14px}
 .notes-search{margin:0 0 10px}
+/* Board: Lines toggle shows "off" with a strike-through look */
+.tool-toggle[aria-pressed="false"]{opacity:.6;text-decoration:line-through}
+.tool-toggle[aria-pressed="true"]{background:var(--card);color:var(--ink);border-color:var(--line)}
+body.board-big .tool-toggle[aria-pressed="true"]{background:rgba(255,255,255,.92);color:#24124A}

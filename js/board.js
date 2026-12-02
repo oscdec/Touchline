@@ -2,7 +2,8 @@
    #board lists boards; #board/<id> opens one to draw on.
    Firestore coaches/{uid}/boards, one document per board:
    {name, pitch: "full"|"half", drillId (Library item it goes with, or none),
-    items: [{id, k: "a"|"b"|"ball"|"cone", x, y, n (player number)}],
+    items: [{id, k: "a"|"b"|"ball"|"cone"|"goal", x, y, n (player number), r (goal: degrees it faces; 0 = opening to the right)}],
+    lines: false hides the field markings except the touchlines, goal lines and full-size goals (missing = shown),
     marks: [{id, k: "pass"|"run"|"dribble"|"draw", pts: [x1,y1,x2,y2,...]}], createdAt, updatedAt}
    Coordinates are pitch units: the full pitch is 100 × 64 (goal to goal along x); the half pitch shows x 0–50.
    The pitch is made as big as the screen allows: it fills the space down to the tab bar, and is drawn standing up
@@ -25,6 +26,7 @@
     ["b","Cream",'<circle cx="12" cy="12" r="7" class="ti-b"/>'],
     ["ball","Ball",'<circle cx="12" cy="12" r="6"/><path d="M12 8l3 2-1 4h-4l-1-4z"/>'],
     ["cone","Cone",'<path d="M12 4l6 15H6z"/><path d="M4 19h16"/>'],
+    ["goal","Goal",'<path d="M19 6H6v12h13"/><path d="M6 10h13M6 14h13M10 6v12M14 6v12" stroke-width="1" opacity=".55"/>'],
     ["pass","Pass",'<path d="M4 18L19 6"/><path d="M13 6h6v6"/>'],
     ["run","Run",'<path d="M4 18L19 6" stroke-dasharray="3 3"/><path d="M13 6h6v6"/>'],
     ["dribble","Dribble",'<path d="M3 17c1.5-3 3.5 1 5-2s3.5 1 5-2 3-1 4-3"/><path d="M14 7h5v5"/>'],
@@ -40,17 +42,20 @@
     return Math.min(fit.w/hh,fit.h/w)>Math.min(fit.w/w,fit.h/hh)*1.04};
 
   /* ---- Drawing (also used for the small pictures in the list) ---- */
-  function pitch(g,half){
+  /* lines=false: just the touchlines and goal lines (the outline) and the full-size goals; no other markings. */
+  function pitch(g,half,lines=true){
     const L={fill:"none",stroke:"rgba(255,255,255,.85)","stroke-width":.35};
     const w=half?W/2:W;
     for(let i=0;i<(half?5:10);i++)g.append(el("rect",{x:i*10,y:0,width:10,height:H,fill:i%2?"#3F8A52":"#45935A"}));
     g.append(el("rect",{x:0,y:0,width:w,height:H,...L}));
+    const bigGoal=(x0,dir)=>g.append(el("rect",{x:dir>0?x0-2:x0,y:H/2-3.6,width:2,height:7.2,fill:"rgba(255,255,255,.25)",stroke:"#fff","stroke-width":.35}));
+    if(!lines){bigGoal(0,1);if(!half)bigGoal(W,-1);return}
     const end=(x0,dir)=>{
       g.append(el("rect",{x:dir>0?x0:x0-16,y:H/2-18,width:16,height:36,...L}));
       g.append(el("rect",{x:dir>0?x0:x0-6,y:H/2-8,width:6,height:16,...L}));
       g.append(el("circle",{cx:x0+dir*11,cy:H/2,r:.45,fill:"rgba(255,255,255,.85)"}));
       g.append(el("path",{d:`M${x0+dir*16} ${H/2-7.5}A9 9 0 0 ${dir>0?1:0} ${x0+dir*16} ${H/2+7.5}`,...L}));
-      g.append(el("rect",{x:dir>0?x0-2:x0,y:H/2-3.6,width:2,height:7.2,fill:"rgba(255,255,255,.25)",stroke:"#fff","stroke-width":.35}));
+      bigGoal(x0,dir);
       [[0,0],[0,H]].forEach(([,y])=>g.append(el("path",{d:`M${x0} ${y?y-1.5:1.5}A1.5 1.5 0 0 ${(y?1:0)^(dir>0?0:1)} ${x0+dir*1.5} ${y}`,...L})));
     };
     end(0,1);
@@ -68,6 +73,9 @@
   }
   function defs(svgEl){
     const d=el("defs");
+    const net=el("pattern",{id:"goal-net",width:.7,height:.7,patternUnits:"userSpaceOnUse"},
+      el("rect",{width:.7,height:.7,fill:"rgba(255,255,255,.12)"}),el("path",{d:"M0 0H.7M0 0V.7",stroke:"rgba(255,255,255,.55)","stroke-width":.08}));
+    d.append(net);
     for(const [k,c] of Object.entries(COLORS))
       d.append(el("marker",{id:"ah-"+k,viewBox:"0 0 10 10",refX:7,refY:5,markerWidth:4,markerHeight:4,orient:"auto-start-reverse"},el("path",{d:"M0 0L10 5L0 10z",fill:c})));
     svgEl.append(d);
@@ -85,9 +93,13 @@
       g.append(grp);
     }
   }
+  /* Mini goal, 5 ft wide by 3 ft deep (5:3), sized as if the full pitch were an 8U field about 40 yards long,
+     so it sits sensibly next to the player markers. Drawn with its opening to the right; it.r turns it. */
+  const GW=4.2,GD=2.5;
+  const itemTf=it=>`translate(${it.x} ${it.y})`+(it.r?` rotate(${it.r})`:"");
   function drawItems(g,items,{hit=false,selected=null,turn=0}={}){
     for(const it of items){
-      const grp=el("g",{"data-id":it.id,class:"item"+(selected===it.id?" sel":""),transform:`translate(${it.x} ${it.y})`});
+      const grp=el("g",{"data-id":it.id,class:"item"+(selected===it.id?" sel":""),transform:itemTf(it)});
       if(hit)grp.append(el("circle",{r:4,fill:"transparent",class:"hit"}));
       if(selected===it.id)grp.append(el("circle",{r:3.2,fill:"none",stroke:"#FFE27A","stroke-width":.5}));
       if(it.k==="a"||it.k==="b"){
@@ -99,6 +111,10 @@
         grp.append(el("circle",{r:.45,fill:"#1b1b1b"}));
       }else if(it.k==="cone"){
         grp.append(el("path",{d:"M0 -1.7L1.5 1.2H-1.5Z",fill:"#F5B83D",stroke:"#7A4A00","stroke-width":.2}));
+      }else if(it.k==="goal"){
+        grp.append(el("rect",{x:-GD/2,y:-GW/2,width:GD,height:GW,fill:"url(#goal-net)"}));
+        grp.append(el("path",{d:`M${GD/2} ${-GW/2}H${-GD/2}V${GW/2}H${GD/2}`,fill:"none",stroke:"#fff","stroke-width":.45,"stroke-linejoin":"round","stroke-linecap":"round"}));
+        grp.append(el("circle",{cx:GD/2,cy:-GW/2,r:.35,fill:"#fff"}));grp.append(el("circle",{cx:GD/2,cy:GW/2,r:.35,fill:"#fff"}));
       }
       g.append(grp);
     }
@@ -111,7 +127,7 @@
     svgEl.setAttribute("viewBox",svgEl.__base.join(" "));
     svgEl.append(el("rect",{x:-M,y:-M,width:"200",height:"200",fill:"#367848"}));
     const g=el("g",{transform:turn?`translate(${H} 0) rotate(90)`:null});
-    svgEl.append(g);pitch(g,half);
+    svgEl.append(g);pitch(g,half,b.lines!==false);
     const content=el("g",{class:"content"});g.append(content);
     drawMarks(content,b.marks||[],{hit,selected});drawItems(content,b.items||[],{hit,selected,turn});
     return {world:g,layer:content,turn};
@@ -153,9 +169,9 @@
   addEventListener("pagehide",flush);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&saveTimer)flush()});
 
-  const snapshot=()=>JSON.stringify({pitch:cur.pitch,items:cur.items,marks:cur.marks});
+  const snapshot=()=>JSON.stringify({pitch:cur.pitch,items:cur.items,marks:cur.marks,lines:cur.lines!==false});
   function remember(){history.push(snapshot());if(history.length>60)history.shift();future=[];paintTools()}
-  function restore(s){Object.assign(cur,JSON.parse(s));sel=null;fit=null;draw();paintTools();saveSoon();layout()}
+  function restore(s){const o=JSON.parse(s);if(o.lines===false)cur.lines=false;else delete cur.lines;delete o.lines;Object.assign(cur,o);sel=null;fit=null;draw();paintTools();saveSoon();layout()}
   function undo(){if(!history.length)return;future.push(snapshot());restore(history.pop())}
   function redo(){if(!future.length)return;history.push(snapshot());restore(future.pop())}
   function clearBoard(){
@@ -266,10 +282,11 @@
       cur.items=cur.items.filter(i=>i.id!==id);cur.marks=cur.marks.filter(m=>m.id!==id);
       drag={kind:"erase"};changed();return;
     }
-    if(["a","b","ball","cone"].includes(tool)){
+    if(["a","b","ball","cone","goal"].includes(tool)){
       remember();
       const it={id:TL.newId().slice(0,8),k:tool,x:p.x,y:p.y};
       if(tool==="a"||tool==="b")it.n=nextNum(tool);
+      if(tool==="goal")it.r=p.x<(cur.pitch==="half"?W/4:W/2)?0:180;   // opening faces the middle of the pitch
       cur.items.push(it);sel=null;drag={kind:"item",it,dx:0,dy:0,moved:true,placed:true};changed();return;
     }
     /* pass, run, draw */
@@ -282,7 +299,7 @@
     if(drag.kind==="item"){
       if(!drag.moved){remember();drag.moved=true}
       drag.it.x=r1(p.x+drag.dx);drag.it.y=r1(p.y+drag.dy);
-      const g=layer.querySelector(`[data-id="${drag.it.id}"]`);if(g)g.setAttribute("transform",`translate(${drag.it.x} ${drag.it.y})`);
+      const g=layer.querySelector(`[data-id="${drag.it.id}"]`);if(g)g.setAttribute("transform",itemTf(drag.it));
     }else if(drag.kind==="mark"){
       const a=drag.m.pts;
       if(drag.m.k==="draw"){const lx=a[a.length-2],ly=a[a.length-1];
@@ -307,12 +324,14 @@
     }
   }
 
-  let toolBtns={},undoBtn=null,redoBtn=null,delSelBtn=null;
+  let toolBtns={},undoBtn=null,redoBtn=null,delSelBtn=null,turnBtn=null,linesBtn=null;
   function paintTools(){
     Object.entries(toolBtns).forEach(([k,b])=>b.setAttribute("aria-pressed",k===tool?"true":"false"));
     if(undoBtn)undoBtn.classList.toggle("dim",!history.length);
     if(redoBtn)redoBtn.disabled=!future.length;
     if(delSelBtn)delSelBtn.hidden=!(tool==="move"&&sel&&(cur.items.some(i=>i.id===sel)||cur.marks.some(m=>m.id===sel)));
+    if(turnBtn)turnBtn.hidden=!(tool==="move"&&sel&&cur.items.some(i=>i.id===sel&&i.k==="goal"));
+    if(linesBtn)linesBtn.setAttribute("aria-pressed",cur&&cur.lines===false?"false":"true");
     if(svg)svg.dataset.tool=tool;
   }
 
@@ -338,9 +357,17 @@
     holdToClear(undoBtn);
     delSelBtn=h("button",{type:"button",class:"tool",id:"boardDelSel",hidden:true,"aria-label":"Remove selected",onclick:()=>{
       if(!sel)return;remember();cur.items=cur.items.filter(i=>i.id!==sel);cur.marks=cur.marks.filter(m=>m.id!==sel);sel=null;changed()}},icon(ICONS.trash),h("span",{text:"Remove"}));
+    /* Turn a selected goal by 45° */
+    turnBtn=h("button",{type:"button",class:"tool",id:"boardTurn",hidden:true,"aria-label":"Turn the goal",onclick:()=>{
+      const g=cur.items.find(i=>i.id===sel&&i.k==="goal");if(!g)return;remember();g.r=((g.r||0)+45)%360;changed()}},
+      icon('<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>'),h("span",{text:"Turn"}));
+    /* Field markings on/off (touchlines and goal lines always stay) */
+    linesBtn=h("button",{type:"button",class:"tool tool-toggle",id:"boardLines","aria-label":"Field lines (touchlines, goal lines and goals always show)",onclick:()=>{
+      remember();if(cur.lines===false)delete cur.lines;else cur.lines=false;changed()}},
+      icon('<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/><circle cx="12" cy="12" r="3"/><path d="M3 9h3v6H3M21 9h-3v6h3"/>'),h("span",{text:"Lines"}));
     tools.prepend(h("button",{type:"button",class:"tool big-only",id:"bigClose","aria-label":"Close big screen",onclick:()=>setBig(false)},icon(ICONS.close),h("span",{text:"Close"})),
-      undoBtn,redoBtn,h("span",{class:"tool-gap","aria-hidden":"true"}));
-    tools.append(delSelBtn);
+      undoBtn,redoBtn,linesBtn,h("span",{class:"tool-gap","aria-hidden":"true"}));
+    tools.append(turnBtn,delSelBtn);
     svg=document.createElementNS(NS,"svg");svg.setAttribute("class","pitch");svg.setAttribute("id","boardSvg");
     svg.setAttribute("role","img");svg.setAttribute("aria-label","Pitch");
     svg.addEventListener("pointerdown",pdown);svg.addEventListener("pointermove",pmove);

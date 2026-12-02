@@ -16,6 +16,8 @@ with sync_playwright() as p:
                 {{id:'b2',title:'Test own',minutes:10}}]}});
       TL.save('notes',{{text:'test cal note',practiceId:'testcalpast0000000001'}})""")
     pg.wait_for_timeout(250)
+    # the old practice-linked note moves into the practice's notes once the data settles
+    pg.wait_for_function("(TL.byId('practices','testcalpast0000000001')?.notes||'').includes('test cal note')", timeout=5000)
     pg.click(".view-switch [data-view=calendar]"); pg.wait_for_selector("#planCalendar")
     check("calendar shows this month", pg.inner_text("#calTitle") == datetime.date(y, m, 1).strftime("%B %Y"))
     check("practice shown on its day", pg.locator(f"#calGrid [data-date='{month}-01'] .cal-p").count() == 1)
