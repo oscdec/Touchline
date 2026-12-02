@@ -14,10 +14,26 @@
   TL.signedIn=cloud=>{
     if(started)return;started=true;
     COLS.forEach(c=>cloud.watch(c,list=>{
+      list=renameCats(c,list);
       data[c]=list;data.loaded[c]=true;
       document.dispatchEvent(new CustomEvent("tl:data",{detail:c}));
     }));
   };
+  /* The Big 4 category "Mental" became "Psychological" (Kyle, 2026-12-02). Older items, practice blocks and saved
+     practices are shown with the new name straight away and rewritten once in the cloud (updatedAt left alone). */
+  const OLD_CATS={Mental:"Psychological"};
+  function renameCats(col,list){
+    if(!["drills","practices","templates"].includes(col))return list;
+    const fix=cats=>Array.isArray(cats)&&cats.some(c=>OLD_CATS[c])?[...new Set(cats.map(c=>OLD_CATS[c]||c))]:null;
+    return list.map(doc=>{
+      let changed=false;const out={...doc};
+      const c=fix(doc.cats);if(c){out.cats=c;changed=true}
+      if(Array.isArray(doc.blocks))out.blocks=doc.blocks.map(b=>{const bc=fix(b&&b.cats);if(!bc)return b;changed=true;return {...b,cats:bc}});
+      if(!changed)return doc;
+      if(window.Cloud&&Cloud.user){const copy=JSON.parse(JSON.stringify(out));delete copy.id;Cloud.put(col,doc.id,copy)}
+      return out;
+    });
+  }
   TL.isLoaded=(...cols)=>cols.every(c=>data.loaded[c]);
   TL.byId=(col,id)=>data[col].find(x=>x.id===id);
 
@@ -167,7 +183,7 @@
   TL.byName=(a,b)=>(a.name||"").localeCompare(b.name||"",undefined,{sensitivity:"base"});
 
   /* ---- Categories (fixed) ---- */
-  TL.CATS=["Physical","Technical","Tactical","Mental"];
+  TL.CATS=["Physical","Technical","Tactical","Psychological"];   // "Mental" until 2026-12-02 (see renameCats)
 
   /* ---- Seasons: stored as "fall-2026", shown as "Fall 26". A season year runs Spring, Summer, Fall, Winter:
      winter carries the year of the fall before it, so Fall 26 → Winter 26 → Spring 27 (Kyle, 2026-12-01). ---- */
@@ -206,7 +222,7 @@
     return {cats:(d?d.cats:b.cats)||[],skills:(d?d.skills:b.skills)||[]}};
 
   /* Minutes of a practice by category. A block with several categories shares its minutes evenly among them;
-     a block with none counts as "Not tagged". Returns {Physical, Technical, Tactical, Mental, none}. */
+     a block with none counts as "Not tagged". Returns {Physical, Technical, Tactical, Psychological, none}. */
   /* Minutes a block counts for: the real time once the practice has been run with the timer (a block it never
      reached counts 0), otherwise the planned minutes. */
   TL.ranMinutes=(p,b)=>b.actualSec!=null?b.actualSec/60:p.run&&p.run.status==="done"?0:(b.minutes||0);

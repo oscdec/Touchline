@@ -1,5 +1,5 @@
 /* Library tab: drills and games; search and filter.
-   Two classes of tags: the Big 4 categories (Physical, Technical, Tactical, Mental: TL.CATS, fixed) and Your Tags,
+   Two classes of tags: the Big 4 categories (Physical, Technical, Tactical, Psychological: TL.CATS, fixed) and Your Tags,
    more specific ones Kyle makes up as he goes (stored as `skills`; start empty; rename/delete in Manage Tags).
    Firestore coaches/{uid}/drills, one document per item:
    {name, type: "Drill"|"Game" (older items may say "Exercise": shown and filtered as Drill, saved as Drill when edited), cats: [Big 4, any number], skills: [Your Tags], playersMin, playersMax, minutes,
@@ -63,7 +63,7 @@
       root.replaceChildren(h("div",{class:"empty"},
         icon('<path d="M5 4h4v16H5zM11 4h4v16h-4z"/><path d="M17 5l3 .8-3.6 14.4-3-.8"/>'),
         h("h3",{text:"Your Library Is Empty"}),
-        h("p",{text:"Add the drills and games you run. Tag each one with the Big 4 (physical, technical, tactical, mental) and your own tags, plus players and minutes, so you can find it fast and drop it into a practice plan."}),
+        h("p",{text:"Add the drills and games you run. Tag each one with the Big 4 (physical, technical, tactical, psychological) and your own tags, plus players and minutes, so you can find it fast and drop it into a practice plan."}),
         h("button",{type:"button",class:"primary",id:"libAddFirst",onclick:()=>TL.openDrill(null)},"Add Your First Drill")));
       return;
     }

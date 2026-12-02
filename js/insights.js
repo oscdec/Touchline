@@ -135,7 +135,7 @@
       TL.fill(root,filters,h("div",{class:"empty"},icon('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),h("h3",{text:"Nothing To Show Yet"}),
         h("p",{text:TL.data.practices.some(p=>p.date&&p.date<=TL.today())?
           `No practices held in ${frameLabel()}. Try another time frame.`:
-          "Once practices have happened, this shows what you've worked on: time by the Big 4 (physical, technical, tactical, mental), by your own tags, over time, and your most-used drills. Tag your Library items to fill it in."})));
+          "Once practices have happened, this shows what you've worked on: time by the Big 4 (physical, technical, tactical, psychological), by your own tags, over time, and your most-used drills. Tag your Library items to fill it in."})));
       return;
     }
     const total=list.reduce((s,p)=>s+TL.practiceMinutes(p),0);

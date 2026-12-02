@@ -280,13 +280,13 @@ select{max-width:100%}
 
 /* ===== Categories and seasons ===== */
 /* Category colors, checked with the dataviz palette validator (adjacent pairs, CVD, contrast) on the light and dark card surfaces. */
-:root{--c-physical:#26784A;--c-technical:#2A78D6;--c-tactical:#B0476F;--c-mental:#9A6500;--c-none:#B3AAC4;--c-tag:#5B3A86}
-@media (prefers-color-scheme:dark){:root{--c-physical:#36A56B;--c-technical:#4A8BE0;--c-tactical:#CF6491;--c-mental:#C99327;--c-none:#6B5C8C;--c-tag:#B79BE0}}
+:root{--c-physical:#26784A;--c-technical:#2A78D6;--c-tactical:#B0476F;--c-psychological:#9A6500;--c-none:#B3AAC4;--c-tag:#5B3A86}
+@media (prefers-color-scheme:dark){:root{--c-physical:#36A56B;--c-technical:#4A8BE0;--c-tactical:#CF6491;--c-psychological:#C99327;--c-none:#6B5C8C;--c-tag:#B79BE0}}
 /* category tags: text in the normal ink, a colored dot carries the category */
 .tag.cat{color:var(--ink);font-weight:600;display:inline-flex;align-items:center;gap:5px}
 .tag.cat::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c-none)}
 .tag.cat-physical::before{background:var(--c-physical)}.tag.cat-technical::before{background:var(--c-technical)}
-.tag.cat-tactical::before{background:var(--c-tactical)}.tag.cat-mental::before{background:var(--c-mental)}
+.tag.cat-tactical::before{background:var(--c-tactical)}.tag.cat-psychological::before{background:var(--c-psychological)}
 .season-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .season-bar .label{margin:0}
 .season-select{font-weight:700;min-width:120px}
@@ -353,7 +353,7 @@ select{max-width:100%}
 .mix-bar i{display:block;height:100%}
 .mix-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--soft)}
 .mix-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.mix-physical{background:var(--c-physical)}.mix-technical{background:var(--c-technical)}.mix-tactical{background:var(--c-tactical)}.mix-mental{background:var(--c-mental)}.mix-none{background:var(--c-none)}
+.mix-physical{background:var(--c-physical)}.mix-technical{background:var(--c-technical)}.mix-tactical{background:var(--c-tactical)}.mix-psychological{background:var(--c-psychological)}.mix-none{background:var(--c-none)}
 
 /* ===== Insights (after Resonant Golf's) ===== */
 .i-root{display:grid;gap:16px}

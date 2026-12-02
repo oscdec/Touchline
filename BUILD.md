@@ -2,10 +2,10 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** No. All four tabs, rounds 2–13 and the 4:11 PM and 9:37 PM bug fixes done; last updated 2026-12-01 22:05 EST.
+**In progress:** No. All four tabs, rounds 2–14 and the 4:11 PM and 9:37 PM bug fixes done; last updated 2026-12-02 10:11 EST.
 
 ## Round 2 (asked 2026-12-01, just after midnight)
-Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Mental**; items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
+Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Psychological** (Psychological was "Mental" until 2026-12-02); items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
 
 Checklist (do in this order, ship each when its tests pass):
 - [x] 2a. Categories on Library items; season picker at the top of Plan and a season on every practice (live in touchline-v10)
@@ -73,6 +73,10 @@ Kyle: a text box button on the Board; a button to draw a line on the field, to s
 Kyle: resize the text box on the Board, to control where it lies on the picture; press and hold the tool buttons and move them to reorder them.
 - [x] 13a. Text box corner handle and tool button reordering (live in touchline-v29)
 
+## Round 14 (asked 2026-12-02, 10:08 AM)
+Kyle: rename the Big 4 tag "Mental" to "Psychological" throughout the whole app.
+- [x] 14a. Mental → Psychological everywhere (live in touchline-v30; test: `tests/test_rename.py`)
+
 ## Ground rules from Kyle
 - **No content.** Do not add any drills, exercises, practice games, sample practices, sample notes or other example content. Build only the app pages; every tab starts empty with clear ways for Kyle to add his own.
 - No tab preferences yet: pick sensible defaults, note them below, and Kyle will ask for corrections after he sees it.
@@ -131,7 +135,7 @@ Kyle: resize the text box on the Board, to control where it lies on the picture;
 - On a phone the tool row scrolls sideways (Run, Draw and Erase are off to the right).
 
 ### Round 2: categories and seasons
-- Categories are fixed: **Physical, Technical, Tactical, Mental**, each with its own color. A Library item can have any number of them (and any number of skill tags). The Library can filter by category, and search finds them.
+- Categories are fixed: **Physical, Technical, Tactical, Psychological** (Psychological was "Mental" until 2026-12-02), each with its own color. A Library item can have any number of them (and any number of skill tags). The Library can filter by category, and search finds them.
 - When an item goes into a practice, the block keeps a copy of its categories and skills, so history stays right even if the item is later deleted. While the item exists, its current tags are used (fixing a tag fixes history too).
 - Your own blocks (water break, scrimmage) have no categories; Insights counts them as "Not tagged".
 - **Current Season** sits at the top of the Plan tab (shown as "Winter 26"). It's saved to the cloud, so the iPad and phone share it. Choices run from Winter 26 to four years ahead (round 5). Until you pick one, it's the season for today's date.
@@ -160,7 +164,7 @@ Kyle: resize the text box on the Board, to control where it lies on the picture;
 - A **fifth tab, Insights**, after Notes (the bottom bar now has five tabs).
 - Like Resonant Golf's: one row of time-frame buttons at the top that scopes everything below: **Season** (with a season picker; the current season by default), **4 Weeks**, **3 Months**, **12 Months**, **All Time**. The choice is kept on each device.
 - Only practices whose date has come count (planned future ones don't).
-- Cards: totals (practices, practice time, average length, average players); **Time By Category** (minutes and share for Physical, Technical, Tactical, Mental, plus Not tagged); **Category Mix Over Time** (stacked bars per week, Sunday to Saturday, or per month for 12 months / long seasons / all time; tap a bar for its numbers); **Time By Skill** (top 12); **Most Used From The Library** (top 10, by number of practices, with minutes).
+- Cards: totals (practices, practice time, average length, average players); **Time By Category** (minutes and share for Physical, Technical, Tactical, Psychological, plus Not tagged); **Category Mix Over Time** (stacked bars per week, Sunday to Saturday, or per month for 12 months / long seasons / all time; tap a bar for its numbers); **Time By Skill** (top 12); **Most Used From The Library** (top 10, by number of practices, with minutes).
 - Category minutes are shared evenly between a block's categories (so they add to 100%); skill minutes give a block's full minutes to each of its skills (so skills can add to more than 100%).
 - Every card has "Show numbers" with the full table.
 - Category colors (green, blue, rose, gold; brighter in dark mode) were checked with a color-blindness and contrast validator. Tags now show a colored dot with normal text, which reads better than colored pills.
@@ -180,7 +184,7 @@ Kyle: resize the text box on the Board, to control where it lies on the picture;
 - On the iPad held sideways (and in Big Screen sideways) the tools sit in two columns so all of them fit beside the pitch.
 
 ### Round 3: two classes of tags
-- **Big 4** (Physical, Technical, Tactical, Mental): fixed, the same as before, labeled "Big 4" in the item editor and the Library filter.
+- **Big 4** (Physical, Technical, Tactical, Psychological): fixed, the same as before, labeled "Big 4" in the item editor and the Library filter.
 - **Your Tags**: the more specific class, made up as you go. The nine starter skill tags are gone, so the list starts empty; type a tag in an item and tap Add, and it's offered on every item after that. Typing one that exists in different capitals reuses it. (Stored in the same `skills` field as before, so any tags already used are kept.)
 - **Manage Tags** (link above the Library list, once you have tags): rename a tag everywhere, merge two by renaming one to the other's name, or delete a tag from every item. Changes also reach the tag copies kept in past and saved practices.
 - **Insights has two views**, switched at the top (like Resonant's Course/Practice): **Big 4** (Time By Big 4, Big 4 Over Time) and **Your Tags** (Time By Tag, A Tag Over Time with a tag picker, and Not Worked On: tags in your Library no practice used in the time frame). Totals and Most Used show in both. The view is kept on each device.
@@ -263,4 +267,8 @@ Kyle: resize the text box on the Board, to control where it lies on the picture;
 ### Round 13: text box size and tool button order
 - **Text box size:** with Move picked, tap a text box; a yellow dot appears on its bottom-right corner. Drag the dot to make the box wider, narrower, taller or shorter; the top-left corner stays put. The words wrap to the box and are set as big as fits. Undo/redo cover it. **Fit Box To Words** (in the text's Edit box) goes back to one line at the normal size.
 - **Tool button order:** press and hold a tool button (about half a second) until it lifts, slide it to its new place, let go. Works for the drawing tools (Move to Erase); undo/redo and Lines stay at the start, and Turn, Edit and Remove still appear at the end when needed. The order is kept **on this device** (iPad and phone each keep their own, since their tool strips are laid out differently). **Board Options → Reset Button Order** puts them back.
+
+### Round 14: Mental is now Psychological
+- The fourth Big 4 category is **Psychological** everywhere: Library tags and filter, the item editor, practice blocks, saved practices, the calendar, and Insights (same gold color).
+- Anything already tagged Mental (Library items, blocks in practices, saved practices) shows as Psychological straight away, and is rewritten once in the cloud, so both devices agree. Nothing else about those items changes.
 

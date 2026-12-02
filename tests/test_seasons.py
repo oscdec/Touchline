@@ -11,7 +11,7 @@ with sync_playwright() as p:
     pg.click("#libAddFirst")
     sh = pg.locator("dialog.drill-sheet")
     cats = sh.locator(".chips[aria-label=Categories] .chip").all_inner_texts()
-    check("four categories offered", cats == ["Physical", "Technical", "Tactical", "Mental"])
+    check("four categories offered", cats == ["Physical", "Technical", "Tactical", "Psychological"])
     sh.get_by_label("Name").fill("Test Cat Item")
     sh.locator(".chips[aria-label=Categories] .chip[data-v=Tactical]").click()
     sh.locator(".chips[aria-label=Categories] .chip[data-v=Technical]").click()

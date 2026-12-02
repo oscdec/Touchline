@@ -9,7 +9,7 @@ with sync_playwright() as p:
     ctx, pg = open_app(b, errors, "library", viewport={"width": 1180, "height": 900})
     pg.click("#libAddFirst")
     sh = pg.locator("dialog.drill-sheet")
-    check("Big 4 offered", sh.locator(".chips[aria-label=Categories] .chip").all_inner_texts() == ["Physical", "Technical", "Tactical", "Mental"])
+    check("Big 4 offered", sh.locator(".chips[aria-label=Categories] .chip").all_inner_texts() == ["Physical", "Technical", "Tactical", "Psychological"])
     check("Your Tags start empty (no preset tags)", sh.locator(".chips[aria-label='Your Tags'] .chip").count() == 0 and "None yet" in sh.inner_text())
     sh.get_by_label("Name").fill("Test Tag Item")
     sh.locator(".chips[aria-label=Categories] .chip[data-v=Technical]").click()
