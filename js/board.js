@@ -162,10 +162,14 @@
   }
 
   /* ---- One board ---- */
-  TL.openBoard=(id,{drillId}={})=>{
-    if(id){location.hash="board/"+id;return}
+  /* back: the hash to return to (e.g. the practice the board was opened from); its back button goes there. */
+  let returnTo=null;
+  TL.openBoard=(id,{drillId,name,back}={})=>{
+    document.querySelectorAll("dialog[open]").forEach(x=>x.close());   // e.g. Add From Library under the item sheet
+    if(id){returnTo=back&&!back.startsWith("board")?{id,hash:back}:null;location.hash="board/"+id;return}
     const d=drillId&&TL.byId("drills",drillId);
-    const b={id:TL.newId(),name:d?d.name:"",pitch:"full",drillId:drillId||null,items:[],marks:[],createdAt:Date.now()};
+    const b={id:TL.newId(),name:name||(d?d.name:""),pitch:"full",drillId:drillId||null,items:[],marks:[],createdAt:Date.now()};
+    returnTo=back&&!back.startsWith("board")?{id:b.id,hash:back}:null;
     TL.save("boards",b);cur=JSON.parse(JSON.stringify(b));history=[];future=[];sel=null;tool="move";
     location.hash="board/"+b.id;
   };
@@ -389,7 +393,8 @@
     head.hidden=true;
     TL.fill(root,
       h("div",{class:"editor-bar board-bar"},
-        h("a",{class:"ghost btn-link",href:"#board",id:"boardBack","aria-label":"All boards",onclick:flush},icon(ICONS.back),h("span",{class:"lbl",text:"All Boards"})),
+        (()=>{const r=returnTo&&returnTo.id===b.id?returnTo.hash:null,lbl=!r?"All Boards":r.startsWith("plan")?"Back To Practice":r.startsWith("library/saved")?"Back To Saved Practice":r.startsWith("library")?"Back To Library":"Back";
+          return h("a",{class:"ghost btn-link",href:"#"+(r||"board"),id:"boardBack","aria-label":lbl,onclick:()=>{flush();returnTo=null}},icon(ICONS.back),h("span",{class:"lbl",text:lbl}))})(),
         name,
         h("button",{type:"button",class:"ghost",id:"boardOpts","aria-label":"Board options",onclick:options},icon('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),h("span",{class:"lbl",text:"Options"})),
         h("button",{type:"button",class:"ghost",id:"boardBig","aria-label":"Big screen",onclick:()=>setBig(true)},icon('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),h("span",{class:"lbl",text:"Big Screen"})),

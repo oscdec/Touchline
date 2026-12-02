@@ -103,7 +103,9 @@ with sync_playwright() as p:
     check("new board from a Library item is linked and named", pg.evaluate("TL.data.boards.find(b=>location.hash.endsWith(b.id)).drillId") == drill_id
           and pg.input_value("#boardName") == "Test Drill For Board")
     tool(pg, "cone"); click_at(pg, 10, 10)
-    pg.click("#boardBack"); pg.wait_for_selector("#boardList")
+    check("its back button returns to the Library", pg.inner_text("#boardBack").strip() == "Back To Library")
+    pg.click("#boardBack"); pg.wait_for_selector("#libAdd")
+    go(pg, "board"); pg.wait_for_selector("#boardList .card >> nth=1")
     check("two boards", pg.locator("#boardList .card").count() == 2)
 
     # Delete with Undo; kept after reopening.

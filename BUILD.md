@@ -2,7 +2,7 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** No. All four tabs, rounds 2–11 and the 4:11 PM bug fix done; last updated 2026-12-01 21:32 EST.
+**In progress:** No. All four tabs, rounds 2–11 and the 4:11 PM and 9:37 PM bug fixes done; last updated 2026-12-01 21:42 EST.
 
 ## Round 2 (asked 2026-12-01, just after midnight)
 Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Mental**; items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
@@ -59,6 +59,11 @@ Kyle: a mini goal button on the Board (about 3 ft deep by 5 ft wide); a toggle t
 ## Round 11 (asked 2026-12-01, 9:30 PM)
 Kyle: mini goals about 75% of their size; a net and bold outlines on the full-size goals; mini goals face the goal by default, not the middle.
 - [x] 11a. Smaller mini goals, new default direction, netted full-size goals (live in touchline-v26)
+
+## Bug fix (reported 2026-12-01, 9:37 PM)
+Kyle: writing a new drill or game from the Plan tab, there's no option to create a board; he had to save the item and reopen it.
+Cause: the item sheet only showed Boards for an item that was already saved.
+- [x] Fixed in touchline-v27 (test: `tests/test_drillboard.py`)
 
 ## Ground rules from Kyle
 - **No content.** Do not add any drills, exercises, practice games, sample practices, sample notes or other example content. Build only the app pages; every tab starts empty with clear ways for Kyle to add his own.
@@ -237,3 +242,7 @@ Kyle: mini goals about 75% of their size; a net and bold outlines on the full-si
 - Mini goals are 75% of the Round 10 size (still 5:3, wide to deep).
 - A new mini goal faces the nearest end goal: on the left half its opening faces the left goal, on the right half the right goal. On the half pitch it faces the one goal (on the left). Turn still turns it 45° at a time.
 - The full-size goals at each end now have a net behind the goal line and a bold white frame. They show the same way when Lines are off.
+
+### Bug fix: a board for a new Library item
+- A new drill or game (from the Library's Add, or New Library Item while planning) now has a Boards section with **Save And Draw A Board**. It saves the item (and, while planning, adds it to the practice, as Add To Library does), then opens a new board named after it and linked to it. It still needs a name first.
+- A board opened from an item sheet has a back button to where you came from: **Back To Practice**, **Back To Saved Practice** or **Back To Library**. Opened from the Board tab it's still **All Boards**.

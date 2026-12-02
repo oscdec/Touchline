@@ -123,16 +123,23 @@
     const link=h("input",{type:"url",class:"as-written",value:d?.link||"",placeholder:"https://",autocomplete:"off",inputmode:"url"});
     const err=h("p",{class:"error",role:"alert"});
 
+    /* Boards: listed for a saved item. A new item can have one too: "Save And Draw A Board" saves it first
+       (bug 2026-12-01 9:37 PM: the option only appeared after saving and reopening). The board's back
+       button returns to wherever this sheet was opened from (a practice, the Library). */
+    const back=()=>location.hash.slice(1)||null;
     const boards=d?TL.data.boards.filter(b=>b.drillId===d.id):[];
-    const boardList=d&&TL.openBoard?h("div",{class:"field"},h("span",{class:"label",text:"Boards"}),
+    const boardList=TL.openBoard?h("div",{class:"field"},h("span",{class:"label",text:"Boards"}),
       boards.length?h("ul",{class:"mini-list"},boards.map(b=>h("li",{},h("button",{type:"button",class:"ghost as-written",
-          onclick:()=>{sheet.close();TL.openBoard(b.id)}},icon(ICONS.board),b.name||"Untitled board")))):
-        h("p",{class:"hint",text:"No boards yet. On the Board tab, draw one and pick this item under Goes With."}),
-      h("button",{type:"button",class:"ghost",onclick:()=>{sheet.close();TL.openBoard(null,{drillId:d.id})}},"New Board For This")):null;
+          onclick:()=>{const r=back();sheet.close();TL.openBoard(b.id,{back:r})}},icon(ICONS.board),b.name||"Untitled board")))):
+        h("p",{class:"hint",text:d?"No boards yet. Draw one here, or on the Board tab pick this item under Goes With.":"Draw a board for it now: this saves the item first."}),
+      h("button",{type:"button",class:"ghost",id:"drillBoard",onclick:()=>{const r=back();
+        if(d){sheet.close();TL.openBoard(null,{drillId:d.id,name:d.name,back:r});return}
+        const saved=doSave();if(saved)TL.openBoard(null,{drillId:saved.id,name:saved.item.name,back:r})}},
+        d?"New Board For This":"Save And Draw A Board")):null;
 
-    const save=h("button",{type:"button",class:"primary",id:"drillSave",onclick:()=>{
+    const doSave=()=>{
       const n=name.value.trim();
-      if(!n){err.textContent="Give it a name first.";name.focus();return}
+      if(!n){err.textContent="Give it a name first.";name.focus();return null}
       let a=pMin.value(),b=pMax.value();if(a&&b&&a>b)[a,b]=[b,a];
       const item={...(d||{}),name:n,type:type.value(),cats:TL.CATS.filter(c=>cats.value().includes(c)),skills:skills.value(),playersMin:a,playersMax:b,minutes:minutes.value(),
         setup:setup.value.trim(),points:points.value.trim(),equipment:equipment.value.trim(),link:link.value.trim()};
@@ -140,7 +147,9 @@
       const newId=TL.save("drills",item);
       sheet.close();TL.toast(d?"Saved.":"Added to the Library.");
       onSaved&&onSaved(newId,item);
-    }},d?"Save":"Add To Library");
+      return {id:newId,item};
+    };
+    const save=h("button",{type:"button",class:"primary",id:"drillSave",onclick:doSave},d?"Save":"Add To Library");
     const del=d?h("button",{type:"button",class:"ghost danger",onclick:()=>{sheet.close();TL.remove("drills",d,"“"+(d.name||"Item")+"”")}},"Delete"):null;
     const open=d?.link&&/^https?:\/\//i.test(d.link)?h("a",{class:"ghost btn-link",href:d.link,target:"_blank",rel:"noopener"},icon(ICONS.link),"Open Link"):null;
 
