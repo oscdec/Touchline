@@ -2,7 +2,7 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** No. All four tabs, rounds 2–12 and the 4:11 PM and 9:37 PM bug fixes done; last updated 2026-12-01 21:50 EST.
+**In progress:** No. All four tabs, rounds 2–13 and the 4:11 PM and 9:37 PM bug fixes done; last updated 2026-12-01 22:05 EST.
 
 ## Round 2 (asked 2026-12-01, just after midnight)
 Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Mental**; items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
@@ -68,6 +68,10 @@ Cause: the item sheet only showed Boards for an item that was already saved.
 ## Round 12 (asked 2026-12-01, 9:47 PM)
 Kyle: a text box button on the Board; a button to draw a line on the field, to show when we're playing on a smaller pitch.
 - [x] 12a. Text and Line tools (live in touchline-v28)
+
+## Round 13 (asked 2026-12-01, 9:58 PM)
+Kyle: resize the text box on the Board, to control where it lies on the picture; press and hold the tool buttons and move them to reorder them.
+- [x] 13a. Text box corner handle and tool button reordering (live in touchline-v29)
 
 ## Ground rules from Kyle
 - **No content.** Do not add any drills, exercises, practice games, sample practices, sample notes or other example content. Build only the app pages; every tab starts empty with clear ways for Kyle to add his own.
@@ -255,4 +259,8 @@ Kyle: a text box button on the Board; a button to draw a line on the field, to s
 - **Line** tool: drag to draw a plain straight white line (no arrowhead), a little bolder than the field markings, e.g. the edge of a smaller pitch. If it's within about 6° of straight across or straight along the pitch, it snaps straight. Remove it with Erase, or Move → tap it → Remove; undo/redo work.
 - **Text** tool: tap the field, type (up to 60 characters), tap Add (or Enter). It shows as a small violet box with cream words where you tapped, and always reads upright, even when the pitch is turned on a phone. Drag it with Move. To change it: tap it with Text picked, or with Move picked tap it and tap **Edit**. Clearing the words removes it.
 - Both tools sit after Draw in the tool strip.
+
+### Round 13: text box size and tool button order
+- **Text box size:** with Move picked, tap a text box; a yellow dot appears on its bottom-right corner. Drag the dot to make the box wider, narrower, taller or shorter; the top-left corner stays put. The words wrap to the box and are set as big as fits. Undo/redo cover it. **Fit Box To Words** (in the text's Edit box) goes back to one line at the normal size.
+- **Tool button order:** press and hold a tool button (about half a second) until it lifts, slide it to its new place, let go. Works for the drawing tools (Move to Erase); undo/redo and Lines stay at the start, and Turn, Edit and Remove still appear at the end when needed. The order is kept **on this device** (iPad and phone each keep their own, since their tool strips are laid out differently). **Board Options → Reset Button Order** puts them back.
 

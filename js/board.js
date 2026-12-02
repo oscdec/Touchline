@@ -3,7 +3,8 @@
    Firestore coaches/{uid}/boards, one document per board:
    {name, pitch: "full"|"half", drillId (Library item it goes with, or none),
     items: [{id, k: "a"|"b"|"ball"|"cone"|"goal"|"text", x, y, n (player number), r (goal: degrees it faces; 0 = opening to the right),
-             t (text: the words, shown in a small box that always reads upright)}],
+             t (text: the words, shown in a small box that always reads upright), w, h (text: box size set by dragging its corner;
+             the words wrap and their size fits the box; missing = sized to the words on one line)}],
     lines: false hides the field markings except the touchlines, goal lines and full-size goals (missing = shown),
     marks: [{id, k: "pass"|"run"|"dribble"|"draw"|"line", pts: [x1,y1,x2,y2,...]}], createdAt, updatedAt}
    ("line" is a plain straight line, e.g. the edge of a smaller pitch; it snaps straight across or along when nearly so.)
@@ -22,6 +23,13 @@
   const head=document.querySelector('.view[data-tab="board"] .view-head');  // hidden while drawing, to give the pitch room
   let cur=null,saveTimer=0,tool="move",team="a",sel=null,history=[],future=[],svg=null,world=null,layer=null,drag=null;
 
+  /* Tool button order: press and hold a tool button, then slide it to a new place. Saved on this device
+     (localStorage tl.boardTools, a list of tool keys); Board Options → Reset Button Order goes back to this order. */
+  const ORDER_KEY="tl.boardTools";
+  function toolOrder(){let saved=[];try{saved=JSON.parse(localStorage.getItem(ORDER_KEY))||[]}catch(_){}
+    const keys=TOOLS.map(t=>t[0]),known=saved.filter(k=>keys.includes(k));
+    keys.forEach((k,i)=>{if(!known.includes(k))known.splice(Math.min(i,known.length),0,k)});   // new tools go near their usual place
+    return known.map(k=>TOOLS.find(t=>t[0]===k))}
   const TOOLS=[
     ["move","Move",'<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>'],
     ["a","Coral",'<circle cx="12" cy="12" r="7" class="ti-a"/>'],
@@ -107,20 +115,44 @@
      taken to 75% (Kyle, 2026-12-01). Drawn with its opening to the right; it.r turns it. */
   const GW=3.15,GD=1.875;
   const itemTf=it=>`translate(${it.x} ${it.y})`+(it.r?` rotate(${it.r})`:"");
+  /* Text box layout, in pitch units. Without it.w/h: one line at the normal size, box fitted round it.
+     With them: that box, the words wrapped and set as big as fits (canvas measures the words, so pictures in the list match). */
+  let measureCtx=null;
+  const TFONT="600 100px system-ui,-apple-system,Segoe UI,Roboto,sans-serif";
+  function textWidth(s,fs){if(!measureCtx){measureCtx=document.createElement("canvas").getContext("2d");measureCtx.font=TFONT}
+    return measureCtx.measureText(s).width*fs/100}
+  const TPAD=.8,TFS=2.2,LH=1.2;
+  function textLayout(it){
+    const s=String(it.t||"");
+    if(!(it.w>0&&it.h>0)){const tw=Math.max(1.5,textWidth(s,TFS));return {w:tw+2*TPAD,h:TFS+2*TPAD,fs:TFS,lines:[s]}}
+    const iw=Math.max(.5,it.w-2*TPAD),ih=Math.max(.5,it.h-2*TPAD),words=s.split(" ");
+    const wrap=fs=>{const lines=[];let line="";
+      for(const wd of words){const tryL=line?line+" "+wd:wd;if(line&&textWidth(tryL,fs)>iw){lines.push(line);line=wd}else line=tryL}
+      lines.push(line);return lines};
+    for(let fs=8;fs>=.8;fs=Math.round((fs-.1)*10)/10){
+      const lines=wrap(fs);
+      if(lines.length*fs*LH<=ih+.01&&lines.every(l=>textWidth(l,fs)<=iw+.01))return {w:it.w,h:it.h,fs,lines};
+    }
+    return {w:it.w,h:it.h,fs:.8,lines:wrap(.8)};
+  }
   function drawItems(g,items,{hit=false,selected=null,turn=0}={}){
     for(const it of items){
       const grp=el("g",{"data-id":it.id,class:"item"+(it.k==="text"?" text-item":"")+(selected===it.id?" sel":""),transform:itemTf(it)});
       if(it.k==="text"){
-        /* a small violet box with cream words, centred on (x, y), always upright */
-        const s=String(it.t||""),fs=2.2,pad=.9,tw=Math.max(2,s.length*fs*.56),bw=tw+2*pad,bh=fs+2*pad;
+        /* a violet box with cream words, centred on (x, y), always upright */
+        const L=textLayout(it),bw=L.w,bh=L.h,on=selected===it.id;
         const inner=el("g",{transform:turn?`rotate(${-turn})`:null});
-        const box=el("rect",{x:-bw/2,y:-bh/2,width:bw,height:bh,rx:.7,fill:"rgba(36,18,74,.86)",
-          stroke:selected===it.id?"#FFE27A":"rgba(255,244,236,.55)","stroke-width":selected===it.id?.45:.18});
-        const tx=el("text",{"text-anchor":"middle","dominant-baseline":"central","font-size":fs,"font-weight":600,fill:"#FFF4EC","font-family":"system-ui,sans-serif"});
-        tx.textContent=s;inner.append(box,tx);grp.append(inner);g.append(grp);
-        /* fit the box to the real width once it's on screen (the guess above is for pictures not yet shown) */
-        try{if(tx.isConnected){const real=tx.getComputedTextLength();if(real>0){const w2=real+2*pad;box.setAttribute("x",-w2/2);box.setAttribute("width",w2)}}}catch(_){}
-        if(hit)inner.prepend(el("rect",{x:-Math.max(bw,8)/2-1,y:-bh/2-1.2,width:Math.max(bw,8)+2,height:bh+2.4,fill:"transparent",class:"hit"}));
+        if(hit)inner.append(el("rect",{x:-Math.max(bw,8)/2-1,y:-bh/2-1.2,width:Math.max(bw,8)+2,height:bh+2.4,fill:"transparent",class:"hit"}));
+        inner.append(el("rect",{x:-bw/2,y:-bh/2,width:bw,height:bh,rx:.7,fill:"rgba(36,18,74,.86)",
+          stroke:on?"#FFE27A":"rgba(255,244,236,.55)","stroke-width":on?.45:.18}));
+        const tx=el("text",{"text-anchor":"middle","dominant-baseline":"central","font-size":L.fs,"font-weight":600,fill:"#FFF4EC","font-family":"system-ui,-apple-system,Segoe UI,Roboto,sans-serif"});
+        const y0=-(L.lines.length-1)*L.fs*LH/2;
+        L.lines.forEach((ln,i)=>{const sp=el("tspan",{x:0,y:(y0+i*L.fs*LH).toFixed(2)});sp.textContent=ln;tx.append(sp)});
+        inner.append(tx);
+        /* selected: a corner handle to drag for the box size (big invisible ring to grab, small dot to see) */
+        if(hit&&on){const hd=el("g",{class:"text-handle","data-handle":"1",transform:`translate(${bw/2} ${bh/2})`},
+          el("circle",{r:2.6,fill:"transparent"}),el("circle",{r:.85,fill:"#FFE27A",stroke:"#24124A","stroke-width":.25}));inner.append(hd)}
+        grp.append(inner);g.append(grp);
         continue;
       }
       if(hit)grp.append(el("circle",{r:4,fill:"transparent",class:"hit"}));
@@ -217,7 +249,8 @@
   }
   function changed(){draw();paintTools();saveSoon()}
 
-  function draw(){if(!svg||!cur)return;({world,layer}=render(svg,cur,{hit:true,selected:sel}));
+  let curTurn=0;
+  function draw(){if(!svg||!cur)return;({world,layer,turn:curTurn}=render(svg,cur,{hit:true,selected:sel}));
     const key=svg.__base.join();if(key!==baseKey){baseKey=key;resetView(false)}applyView()}
 
   /* ---- Zoom (view only). view.x/y: top-left of what's shown, in the svg's unzoomed coordinates. ---- */
@@ -298,6 +331,10 @@
     if(!cur)return;
     if(e.button>0)return;
     const p=pt(e),id=hitId(e);
+    if(tool==="move"&&e.target.closest?.("[data-handle]")){
+      const it=cur.items.find(i=>i.id===sel&&i.k==="text");
+      if(it){const L=textLayout(it);drag={kind:"resize",it,x0:it.x,y0:it.y,left:-L.w/2,top:-L.h/2,moved:false};return}
+    }
     if(tool==="move"){
       const it=id&&cur.items.find(i=>i.id===id);
       sel=id;
@@ -343,6 +380,14 @@
         a[2]=x;a[3]=y}
       else{a[2]=p.x;a[3]=p.y}
       draw();
+    }else if(drag.kind==="resize"){
+      /* keep the top-left corner where it is; the dragged corner sets the size (in the box's own upright frame) */
+      if(!drag.moved){remember();drag.moved=true}
+      const ox=p.x-drag.x0,oy=p.y-drag.y0,vx=curTurn?-oy:ox,vy=curTurn?ox:oy;
+      const w=Math.max(3,Math.min(100,vx-drag.left)),hh=Math.max(2,Math.min(64,vy-drag.top));
+      const cx=drag.left+w/2,cy=drag.top+hh/2;
+      drag.it.w=r1(w);drag.it.h=r1(hh);drag.it.x=r1(drag.x0+(curTurn?cy:cx));drag.it.y=r1(drag.y0+(curTurn?-cx:cy));
+      draw();
     }else if(drag.kind==="erase"){
       const id=hitId({target:document.elementFromPoint(e.clientX,e.clientY)});
       if(id&&(cur.items.some(i=>i.id===id)||cur.marks.some(m=>m.id===id))){
@@ -353,13 +398,53 @@
     if(!drag||!cur){drag=null;return}
     const d=drag;drag=null;
     if(d.kind==="text"){editText(d.it,d.p);return}
-    if(d.kind==="item"&&d.moved)changed();
+    if((d.kind==="item"||d.kind==="resize")&&d.moved)changed();
     if(d.kind==="mark"){
       const a=d.m.pts,len=Math.hypot(a[a.length-2]-a[0],a[a.length-1]-a[1]);
       if(d.m.k==="draw"?a.length<6:len<2){cur.marks=cur.marks.filter(m=>m!==d.m);draw();return}
       if(d.m.k==="draw"&&a.length===4)a.splice(2,0,a[0],a[1]);
       cur.marks=cur.marks.filter(m=>m!==d.m);remember();cur.marks.push(d.m);changed();
     }
+  }
+
+  /* Press and hold (0.45 s) a tool button to pick it up, slide over the others to move it, let go to drop. */
+  function reorderable(strip){
+    let hold=null,moving=null,swallow=false;
+    const btnOf=e=>e.target.closest?.(".tool[data-tool]");
+    strip.addEventListener("pointerdown",e=>{
+      swallow=false;   // the click left over from a drop comes before any new press
+      const b=btnOf(e);if(!b||e.button>0)return;
+      hold={b,x:e.clientX,y:e.clientY,id:e.pointerId,timer:setTimeout(()=>{
+        moving=hold&&hold.b;hold=null;if(!moving)return;
+        try{moving.setPointerCapture(e.pointerId)}catch(_){}
+        moving.classList.add("lifting");strip.classList.add("reordering");navigator.vibrate?.(20);
+        /* follow the finger anywhere on the page until it lifts (moving the button in the page drops its capture) */
+        addEventListener("pointermove",slide,{passive:false});addEventListener("pointerup",drop);addEventListener("pointercancel",drop)},450)};
+    });
+    const cancelHold=()=>{if(hold){clearTimeout(hold.timer);hold=null}};
+    strip.addEventListener("pointermove",e=>{if(hold&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>8)cancelHold()});
+    function slide(e){
+      if(!moving)return;
+      e.preventDefault();
+      const over=document.elementsFromPoint(e.clientX,e.clientY).map(x=>x.closest?.(".tool[data-tool]")).find(x=>x&&x!==moving&&strip.contains(x));
+      if(over){const all=[...strip.querySelectorAll(".tool[data-tool]")];
+        if(all.indexOf(moving)<all.indexOf(over))over.after(moving);else over.before(moving)}
+      /* on a phone the row scrolls: nudge it when the finger is near either end */
+      const r=strip.getBoundingClientRect();
+      if(strip.scrollWidth>strip.clientWidth){if(e.clientX<r.left+30)strip.scrollLeft-=10;else if(e.clientX>r.right-30)strip.scrollLeft+=10}
+    }
+    function drop(){cancelHold();
+      removeEventListener("pointermove",slide);removeEventListener("pointerup",drop);removeEventListener("pointercancel",drop);
+      if(!moving)return;
+      moving.classList.remove("lifting");strip.classList.remove("reordering");moving=null;swallow=true;setTimeout(()=>swallow=false,400);
+      const order=[...strip.querySelectorAll(".tool[data-tool]")].map(x=>x.dataset.tool);
+      try{localStorage.setItem(ORDER_KEY,JSON.stringify(order))}catch(_){}
+    }
+    strip.addEventListener("pointerup",cancelHold);strip.addEventListener("pointercancel",cancelHold);
+    strip.addEventListener("click",e=>{if(swallow&&btnOf(e)){e.preventDefault();e.stopPropagation();swallow=false}},true);
+    strip.addEventListener("contextmenu",e=>{if(btnOf(e))e.preventDefault()});
+    /* stop the row scrolling while a button is being moved (touch) */
+    strip.addEventListener("touchmove",e=>{if(moving)e.preventDefault()},{passive:false});
   }
 
   /* Add a text box at p, or change an existing one (it). Emptying an existing one removes it. */
@@ -376,8 +461,10 @@
     input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();ok()}});
     const s=TL.sheet({title:it?"Change Text":"Add Text",cls:"text-sheet",
       body:h("div",{class:"form"},TL.field("Text",input),
-        h("p",{class:"hint",text:it?"Clear it to remove the text from the board. With Move picked you can drag it.":"Shows in a small box where you tapped. With Move picked you can drag it; tap it with Text picked to change it."})),
-      actions:[h("span",{class:"grow"}),h("button",{type:"button",class:"ghost",onclick:()=>s.close()},"Cancel"),
+        h("p",{class:"hint",text:it?"Clear it to remove the text from the board. With Move picked you can drag it, and drag the yellow corner dot to change the box size.":"Shows in a small box where you tapped. With Move picked you can drag it; tap it with Text picked to change it."})),
+      actions:[it&&it.w?h("button",{type:"button",class:"ghost",id:"boardTextFit",onclick:()=>{
+          s.close();const live=cur&&cur.items.find(i=>i.id===it.id);if(!live)return;remember();delete live.w;delete live.h;changed()}},"Fit Box To Words"):null,
+        h("span",{class:"grow"}),h("button",{type:"button",class:"ghost",onclick:()=>s.close()},"Cancel"),
         h("button",{type:"button",class:"primary",id:"boardTextOk",onclick:ok},it?"Save":"Add")]});
     setTimeout(()=>{input.focus();if(it)input.select()},50);
   }
@@ -407,7 +494,7 @@
     const name=h("input",{type:"text",class:"as-written board-name",id:"boardName",value:b.name||"",placeholder:"Name this board","aria-label":"Board name",
       autocomplete:"off",oninput:e=>{b.name=e.target.value;saveSoon()}});
     toolBtns={};
-    const tools=h("div",{class:"board-tools",role:"toolbar","aria-label":"Drawing tools"},TOOLS.map(([k,label,paths])=>
+    const tools=h("div",{class:"board-tools",role:"toolbar","aria-label":"Drawing tools"},toolOrder().map(([k,label,paths])=>
       toolBtns[k]=h("button",{type:"button",class:"tool","data-tool":k,"aria-label":label==="Coral"||label==="Cream"?label+" player":label,
         onclick:()=>{tool=k;sel=null;draw();paintTools()}},icon(paths),h("span",{text:label}))));
     /* small undo/redo arrows first, so they're always in view (on a phone the tool row scrolls) */
@@ -431,6 +518,7 @@
     tools.prepend(h("button",{type:"button",class:"tool big-only",id:"bigClose","aria-label":"Close big screen",onclick:()=>setBig(false)},icon(ICONS.close),h("span",{text:"Close"})),
       undoBtn,redoBtn,linesBtn,h("span",{class:"tool-gap","aria-hidden":"true"}));
     tools.append(turnBtn,editBtn,delSelBtn);
+    reorderable(tools);
     svg=document.createElementNS(NS,"svg");svg.setAttribute("class","pitch");svg.setAttribute("id","boardSvg");
     svg.setAttribute("role","img");svg.setAttribute("aria-label","Pitch");
     svg.addEventListener("pointerdown",pdown);svg.addEventListener("pointermove",pmove);
@@ -470,7 +558,11 @@
       TL.field("Goes With",drillSel,"Pick a Library item and this board shows up when you open that item."),
       h("div",{class:"field"},h("span",{class:"label",text:"Clear"}),
         h("button",{type:"button",class:"ghost danger",id:"boardClear",onclick:()=>{s.close();clearBoard()}},"Clear Board"),
-        h("p",{class:"hint",text:"Shortcut: press and hold the undo arrow. Undo brings a cleared board back."}))),
+        h("p",{class:"hint",text:"Shortcut: press and hold the undo arrow. Undo brings a cleared board back."})),
+      h("div",{class:"field"},h("span",{class:"label",text:"Tool Buttons"}),
+        h("p",{class:"hint",text:"To move a tool button, press and hold it until it lifts, then slide it to where you want it. The order is kept on this device."}),
+        h("button",{type:"button",class:"ghost",id:"boardToolsReset",onclick:()=>{try{localStorage.removeItem(ORDER_KEY)}catch(_){}
+          s.close();renderEditor(cur.id);TL.toast("Tool buttons back in the usual order.",{ms:2000})}},"Reset Button Order"))),
       actions:[h("button",{type:"button",class:"primary",onclick:()=>s.close()},"Done")]});
   }
 
