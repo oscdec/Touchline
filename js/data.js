@@ -225,6 +225,9 @@
      a block with none counts as "Not tagged". Returns {Physical, Technical, Tactical, Psychological, none}. */
   /* Minutes a block counts for: the real time once the practice has been run with the timer (a block it never
      reached counts 0), otherwise the planned minutes. */
+  /* Completed (2026-12-02 6:44 PM): run to the end with the timer, or marked Complete As Planned (completedAt).
+     Only completed practices count in Insights and sit in the Plan list's Completed section. */
+  TL.isDone=p=>!!(p&&((p.run&&p.run.status==="done")||p.completedAt));
   TL.ranMinutes=(p,b)=>b.actualSec!=null?b.actualSec/60:p.run&&p.run.status==="done"?0:(b.minutes||0);
   TL.practiceMinutes=p=>(p.blocks||[]).reduce((s,b)=>s+TL.ranMinutes(p,b),0);
   TL.catMinutes=p=>{const out={none:0};TL.CATS.forEach(c=>out[c]=0);

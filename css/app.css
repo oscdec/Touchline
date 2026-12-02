@@ -453,7 +453,8 @@ body.board-big .tool:disabled{opacity:.45}
 .zoom-ctl button[hidden]{display:none}
 
 /* ===== Practice timer (js/run.js): full screen, big type for the field ===== */
-.primary.big{min-height:56px;font-size:18px;padding:12px 24px;display:inline-flex;align-items:center;gap:10px}
+.primary.big,.ghost.big{min-height:56px;font-size:18px;padding:12px 24px;display:inline-flex;align-items:center;gap:10px}
+.ghost.big svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .primary.big svg{width:22px;height:22px;fill:currentColor}
 .run-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 14px}
 .run-row-t{color:var(--soft);font-weight:600}
@@ -504,18 +505,11 @@ body.running{overflow:hidden}
 .run-board-big .thumb{width:100%;height:auto;max-height:70vh;aspect-ratio:108/72;display:block;border-radius:10px}
 .run-board-big .thumb.half{aspect-ratio:54/72}
 .run-discard{justify-self:center;margin-top:4px;opacity:.85}
-.check-row{display:flex;gap:12px;align-items:flex-start;margin-top:12px;cursor:pointer}
-.check-row input{width:24px;height:24px;margin:2px 0 0;flex:none;accent-color:var(--accent-ink)}
-/* Count In Insights switch on a practice */
-.insights-row{display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap;width:100%}
-.insights-row .hint{margin:0;flex:1 1 220px}
-.switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 4px;background:none;border:0;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
-.switch-track{position:relative;width:46px;height:28px;border-radius:14px;background:var(--line);transition:background .15s;flex:none}
-.switch-track i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
-.switch[aria-checked="true"] .switch-track{background:var(--accent-ink)}
-.switch[aria-checked="true"] .switch-track i{transform:translateX(18px)}
-.switch:focus-visible .switch-track{outline:3px solid var(--accent-ink);outline-offset:2px}
-.pill-out{background:var(--line);color:var(--soft)}
+/* Completed line on a practice; list section hint; calendar: past practices never completed */
+.done-line{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.done-line svg{width:20px;height:20px;fill:none;stroke:var(--accent-ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.section-hint{margin:-4px 0 10px}
+.cal-p.missed{opacity:.6;text-decoration:line-through}
 .run-note p{margin:2px 0 0;white-space:pre-wrap}
 .run-sub{font-size:18px;color:#F7B6D2;margin:4px 0 0}
 .run-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}

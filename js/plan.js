@@ -29,6 +29,7 @@
   TL.templateName=t=>t.name||t.theme||"Untitled practice";
   TL.sortedPractices=()=>TL.data.practices.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.start||"").localeCompare(a.start||"")||(b.createdAt||0)-(a.createdAt||0));
   const blockId=()=>TL.newId().slice(0,10);
+  const TICK='<path d="M5 12.5l4.5 4.5L19 7.5"/>';
   const LOCK='<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
         UNLOCK='<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>';
   TL.ICONS.lock=LOCK;
@@ -52,7 +53,7 @@
     const u=used(p),over=p.length&&u>p.length;
     return h("li",{},h("button",{type:"button",class:"card practice-card","data-id":p.id,onclick:()=>{location.hash="plan/"+p.id}},
       h("div",{class:"card-top"},h("span",{class:"card-title"+(TL.practiceTitle(p)?" as-written":""),text:TL.practiceTitle(p)||TL.dateLabel(p.date,{long:true})}),
-        h("span",{class:"pills"},p.noInsights?h("span",{class:"pill pill-out",title:"Left out of Insights"},"Not Counted"):null,
+        h("span",{class:"pills"},p.run&&!TL.isDone(p)?h("span",{class:"pill",text:p.run.status==="paused"?"Paused":"Running"}):null,
           p.locked?h("span",{class:"pill pill-lock",title:"Locked"},icon(LOCK),"Locked"):null,
           p.date===TL.today()?h("span",{class:"pill",text:"Today"}):null)),
       TL.practiceTitle(p)?h("div",{class:"card-date",text:TL.dateLabel(p.date,{long:true})}):null,
@@ -66,10 +67,13 @@
     addBtn.hidden=true;
     if(TL.waiting(planRoot,"practices","settings"))return;
     const every=TL.sortedPractices(),today=TL.today(),season=TL.currentSeason();
-    const up=every.filter(p=>(p.date||"")>=today).reverse();
-    const pastAll=every.filter(p=>(p.date||"")<today);
-    const past=allSeasons?pastAll:pastAll.filter(p=>TL.practiceSeason(p)===season);
-    const hiddenPast=pastAll.length-past.length;
+    /* Coming Up: not completed, today on. Not Completed: earlier and never completed (don't count in Insights).
+       Completed: run with the timer or marked Complete As Planned. The season switch narrows the last two. */
+    const inSeason=list=>allSeasons?list:list.filter(p=>TL.practiceSeason(p)===season);
+    const up=every.filter(p=>!TL.isDone(p)&&(p.date||"")>=today).reverse();
+    const missedAll=every.filter(p=>!TL.isDone(p)&&(p.date||"")<today),doneAll=every.filter(p=>TL.isDone(p));
+    const missed=inSeason(missedAll),past=inSeason(doneAll);
+    const hiddenPast=missedAll.length+doneAll.length-missed.length-past.length;
     addBtn.hidden=!every.length;
     const cal=TL.planCalendarShown&&TL.planCalendarShown();
     const filterRow=every.length?h("div",{class:"list-tools"},
@@ -87,18 +91,21 @@
         h("button",{type:"button",class:"primary",id:"planAddFirst",onclick:newPractice},"Plan A Practice")));
       return;
     }
-    const shown=new Set([...up,...past].map(p=>p.id));
+    const shown=new Set([...up,...missed,...past].map(p=>p.id));
     const recent=every.filter(p=>!shown.has(p.id)&&p.updatedAt&&Date.now()-p.updatedAt<3*864e5).sort((a,b)=>b.updatedAt-a.updatedAt)[0];
     const resume=recent?h("div",{class:"resume-banner",id:"resumeBanner"},
       h("span",{class:"as-written",text:"Pick up where you left off: "+TL.practiceLabel(recent)+" ("+TL.seasonLabel(TL.practiceSeason(recent))+")"}),
       h("button",{type:"button",class:"primary small",onclick:()=>{location.hash="plan/"+recent.id}},"Open")):null;
     const more=hiddenPast?h("p",{class:"hint more-seasons",id:"planMoreSeasons"},
-      `${TL.plural(hiddenPast,"earlier practice")} in other seasons. `,
+      `${TL.plural(hiddenPast,"practice")} from other seasons not shown. `,
       h("button",{type:"button",class:"link-btn",onclick:()=>{allSeasons=true;renderList()}},"Show All Seasons")):null;
     TL.fill(planRoot,liveBar,resume,filterRow,
       up.length?h("section",{},h("h3",{class:"section-title",text:"Coming Up"}),h("ul",{class:"cards one-col",id:"planUpcoming"},up.map(pcard))):null,
-      past.length?h("section",{},h("h3",{class:"section-title",text:"Past"}),h("ul",{class:"cards one-col",id:"planPast"},past.map(pcard))):null,
-      !up.length&&!past.length?h("p",{class:"none",text:`Nothing coming up, and no past practices in ${TL.seasonLabel(season)}.`}):null,
+      missed.length?h("section",{},h("h3",{class:"section-title",text:"Not Completed"}),
+        h("p",{class:"hint section-hint",text:"Earlier practices that weren't run with the timer or marked complete. They don't count in Insights. Open one to Complete As Planned, or delete it if it didn't happen."}),
+        h("ul",{class:"cards one-col",id:"planMissed"},missed.map(pcard))):null,
+      past.length?h("section",{},h("h3",{class:"section-title",text:"Completed"}),h("ul",{class:"cards one-col",id:"planPast"},past.map(pcard))):null,
+      !up.length&&!missed.length&&!past.length?h("p",{class:"none",text:`Nothing coming up, and no completed practices in ${TL.seasonLabel(season)}.`}):null,
       more,
       !up.length?h("button",{type:"button",class:"primary",id:"planAddSeason",onclick:newPractice},"Plan A Practice"):null);
   }
@@ -112,26 +119,22 @@
   TL.newPracticeOn=date=>open(blankPractice(date),{fresh:true});
   /* Open a practice in the editor from an up-to-date copy (the timer hands its copy back this way). */
   TL.planShow=p=>{leave();cur=JSON.parse(JSON.stringify(p));cur.blocks=cur.blocks||[];curCol="practices";location.hash="plan/"+p.id};
-  /* Count In Insights (2026-12-02): on unless the practice was cancelled or didn't happen (practice.noInsights).
-     A practice run without the timer still counts, by its planned times, once its date has passed. Works when locked. */
-  function insightsSwitch(p){
-    const on=!p.noInsights,r=p.run;
-    const why=!on?"Left out of Insights: for a practice that was cancelled or didn't happen.":
-      r&&r.status==="done"?"Counts with the timer's real times.":
-      r?"Counts with the timer's times once it's finished.":
-      (p.date||"")>TL.today()?"Counts once its date has passed, with the planned times. No timer needed.":
-      "Counts with the planned times (the timer wasn't used).";
-    return h("div",{class:"insights-row"+(on?"":" is-off"),id:"planInsights"},
-      h("button",{type:"button",class:"switch",role:"switch",id:"planCountIt","aria-checked":on?"true":"false",onclick:()=>{
-          if(cur.noInsights)delete cur.noInsights;else cur.noInsights=true;flush();renderEditor(cur.id,"practices");
-          TL.toast(cur.noInsights?"Left out of Insights.":"Counts in Insights again.",{ms:2000})}},
-        h("span",{class:"switch-track","aria-hidden":"true"},h("i")),h("span",{class:"switch-label",text:"Count In Insights"})),
-      h("span",{class:"hint",id:"planInsightsWhy",text:why}));
+  /* Complete As Planned (2026-12-02 6:44 PM): the practice happened without the timer. It moves to Completed and its
+     planned times count in Insights. Mark Not Done undoes either kind of completion (timer or as planned). */
+  function completePlanned(){
+    cur.completedAt=Date.now();flush();renderEditor(cur.id,"practices");
+    TL.toast("Completed. It's in Completed, and its planned times count in Insights.",{action:"Undo",ms:8000,
+      onAction:()=>{const q=TL.byId("practices",cur.id)||cur;delete q.completedAt;TL.save("practices",q);if(cur&&cur.id===q.id){delete cur.completedAt;renderEditor(cur.id,"practices")}}});
   }
+  function notDoneBtn(){return h("button",{type:"button",class:"ghost",id:"planNotDone",onclick:()=>{
+    delete cur.completedAt;flush();renderEditor(cur.id,"practices");
+    TL.toast("Marked not done. It no longer counts in Insights.",{action:"Undo",ms:8000,
+      onAction:()=>{const q=TL.byId("practices",cur.id)||cur;q.completedAt=Date.now();TL.save("practices",q);if(cur&&cur.id===q.id){cur.completedAt=q.completedAt;renderEditor(cur.id,"practices")}}});
+  }},"Mark Not Done")}
   /* Discard Run: for a run started by accident (run.js TL.askDiscardRun) */
   function discardBtn(){return h("button",{type:"button",class:"ghost",id:"planDiscard",onclick:()=>{flush();
     TL.askDiscardRun(JSON.parse(JSON.stringify(cur)),q=>{Object.keys(cur).forEach(k=>delete cur[k]);Object.assign(cur,q);flush();renderEditor(cur.id,"practices");
-      TL.toast(cur.run?"Run discarded. The earlier run is back.":"Run discarded.",{ms:2500})})}},"Discard Run")}
+      TL.toast(cur.run?"Run discarded. The earlier run is back.":cur.completedAt?"Run discarded. Back to Completed As Planned.":"Run discarded.",{ms:2500})})}},"Discard Run")}
   function startRun(fresh){flush();const p=JSON.parse(JSON.stringify(cur));leave();TL.runPractice(p,{fresh})}
   /* Show a practice that was just made here (before the database has handed it back). */
   /* Show a practice that was just made here (before the database has handed it back). freshId: made with
@@ -261,7 +264,7 @@
   function paintSaved(){
     if(!savedEl||!cur||curCol!=="practices")return;
     const t=cur.savedAs&&TL.byId("templates",cur.savedAs);
-    const done=(cur.date||"")<=TL.today()&&cur.blocks.length&&!cur.noInsights;   // not for a cancelled practice
+    const done=TL.isDone(cur)&&cur.blocks.length;
     TL.fill(savedEl,
       t?h("p",{class:"saved-line as-written"},"In your Library as “"+TL.templateName(t)+"”. ",h("a",{class:"link-btn",href:"#library/saved/"+t.id},"Open")):
       done?h("div",{class:"save-banner",id:"saveBanner"},h("span",{text:"Practice done? Save the whole thing to your Library to use again."}),
@@ -443,17 +446,19 @@
           h("div",{class:"field"},h("span",{class:"label",text:"Length (Min)"}),length.el),
           h("div",{class:"field"},h("span",{class:"label",text:"Players Expected"}),players.el)));
       side=h("aside",{class:"plan-side",id:"planSide"});
-      const r=p.run,ran=r&&r.status==="done";
+      const r=p.run,ran=r&&r.status==="done",planned=!r&&!!p.completedAt;
+      const restart=()=>{const s=TL.sheet({title:ran?"Start The Timer Again?":"Start The Timer?",body:h("p",{text:"This starts from the first block, and the new run's times replace what's recorded now. If you Discard Run, it goes back to how it is now."}),
+        actions:[h("button",{type:"button",class:"ghost",onclick:()=>s.close()},"Cancel"),h("span",{class:"grow"}),
+          h("button",{type:"button",class:"primary",id:"planRestart",onclick:()=>{s.close();startRun(true)}},"Start Again")]})};
       runEl=h("div",{class:"run-row",id:"runRow"},
         r&&!ran?[h("button",{type:"button",class:"primary big",id:"planStart",onclick:()=>startRun(false)},icon('<path d="M8 5v14l11-7z"/>'),r.status==="paused"?"Timer Paused · Open":"Timer Running · Open"),discardBtn()]:
-        ran?[h("span",{class:"run-row-t",text:`Run on ${TL.dateLabel(new Date(r.startedAt).toISOString().slice(0,10))}: ${Math.round(TL.practiceMinutes(p))} min of ${used(p)} planned.`}),
-             h("button",{type:"button",class:"ghost",id:"planStart",onclick:()=>{
-               const s=TL.sheet({title:"Start The Timer Again?",body:h("p",{text:"This clears the times recorded last run and starts again from the first block."}),
-                 actions:[h("button",{type:"button",class:"ghost",onclick:()=>s.close()},"Cancel"),h("span",{class:"grow"}),
-                   h("button",{type:"button",class:"primary",id:"planRestart",onclick:()=>{s.close();startRun(true)}},"Start Again")]})}},"Start Again"),discardBtn()]:
-        h("button",{type:"button",class:"primary big",id:"planStart",disabled:!p.blocks.length,onclick:()=>startRun(true)},icon('<path d="M8 5v14l11-7z"/>'),"Start Practice"),
-        !r&&!p.blocks.length?h("span",{class:"hint",text:"Add blocks, then start the timer at practice."}):null,
-        insightsSwitch(p));
+        ran?[h("span",{class:"run-row-t done-line",id:"planDoneLine"},icon(TICK),`Completed with the timer on ${TL.dateLabel(new Date(r.startedAt).toISOString().slice(0,10))}: ${Math.round(TL.practiceMinutes(p))} min of ${used(p)} planned.`),
+             h("button",{type:"button",class:"ghost",id:"planStart",onclick:restart},"Start Again"),discardBtn()]:
+        planned?[h("span",{class:"run-row-t done-line",id:"planDoneLine"},icon(TICK),`Completed as planned: ${used(p)} min.`),
+             h("button",{type:"button",class:"ghost",id:"planStart",onclick:restart},"Start Timer"),notDoneBtn()]:
+        [h("button",{type:"button",class:"primary big",id:"planStart",disabled:!p.blocks.length,onclick:()=>startRun(true)},icon('<path d="M8 5v14l11-7z"/>'),"Start Practice"),
+         h("button",{type:"button",class:"ghost big",id:"planComplete",disabled:!p.blocks.length,onclick:completePlanned},icon(TICK),"Complete As Planned")],
+        !r&&!p.completedAt?h("span",{class:"hint",id:"planRunHint",text:p.blocks.length?"Ran it without the timer? Complete As Planned counts the planned times in Insights.":"Add blocks, then start the timer at practice, or Complete As Planned afterwards."}):null);
     }
     const lockNote=!isT&&p.locked?h("div",{class:"lock-banner",id:"lockBanner"},icon(LOCK),
       h("span",{text:"Locked. The plan can't be changed. You can still run the timer, copy it or save it to the Library."}),

@@ -26,7 +26,7 @@ with sync_playwright() as p:
     sh.get_by_label("Minutes").fill("10"); sh.locator("#drillSave").click(); pg.wait_for_timeout(200)
 
     # Manage Tags: rename, merge, delete; changes reach practices' copies too.
-    pg.evaluate(f"""TL.save('practices',{{id:'tagpractice0000000001',date:'{D(1)}',length:60,blocks:[
+    pg.evaluate(f"""TL.save('practices',{{id:'tagpractice0000000001',completedAt:1,date:'{D(1)}',length:60,blocks:[
         {{id:'a',drillId:TL.data.drills.find(d=>d.name==='Test Tag Item').id,title:'x',minutes:20,cats:['Technical'],skills:['test first touch','test 1v1']}},
         {{id:'b',drillId:'gone00000000000000001',title:'Deleted item',minutes:15,cats:['Mental'],skills:['test 1v1']}}]}})""")
     pg.wait_for_timeout(200)
@@ -62,7 +62,7 @@ with sync_playwright() as p:
 
     ctx, pg = open_app(b, errors, "insights", viewport={"width": 390, "height": 844}, color_scheme="dark", is_mobile=True, has_touch=True)
     pg.evaluate(f"""TL.save('drills',{{id:'tdx000000000000000001',name:'Test',cats:['Mental'],skills:['test tag'],minutes:20}});
-      TL.save('practices',{{date:'{D(1)}',length:60,blocks:[{{id:'a',drillId:'tdx000000000000000001',title:'x',minutes:25}}]}})""")
+      TL.save('practices',{{completedAt:1,date:'{D(1)}',length:60,blocks:[{{id:'a',drillId:'tdx000000000000000001',title:'x',minutes:25}}]}})""")
     pg.wait_for_timeout(300); pg.click(".i-view [data-view=tags]"); pg.click("#insFilters .chip[data-v=all]"); pg.wait_for_timeout(150)
     check("phone: no sideways scroll", pg.evaluate("document.documentElement.scrollWidth<=innerWidth"))
     pg.screenshot(path=str(SHOTS / "r3b-04-insights-tags-phone.png"), full_page=True)

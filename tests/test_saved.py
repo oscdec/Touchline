@@ -65,7 +65,7 @@ with sync_playwright() as p:
     check("still one practice (filled the existing one)", pg.evaluate("TL.data.practices.length") == 1)
 
     # A past practice (test data), then Save To Library after it.
-    pg.evaluate("""TL.save('practices',{id:'testpast0000000000001',date:'2026-11-20',season:'fall-2026',length:50,theme:'test past theme',
+    pg.evaluate("""TL.save('practices',{id:'testpast0000000000001',completedAt:1,date:'2026-11-20',season:'fall-2026',length:50,theme:'test past theme',
         blocks:[{id:'b1',title:'Test Past Block',minutes:25,drillId:null},{id:'b2',title:'Test Past Two',minutes:20,drillId:null}]})""")
     pg.wait_for_timeout(200)
     pg.evaluate("location.hash='plan/testpast0000000000001'"); pg.wait_for_selector("#planBlocks .block")

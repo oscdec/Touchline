@@ -8,7 +8,7 @@ with sync_playwright() as p:
     ctx, pg = open_app(b, errors, "library", viewport={"width": 390, "height": 844})
     pg.evaluate("""window.__puts=[];const put=Cloud.put;Cloud.put=(c,id,d)=>{__puts.push([c,id,JSON.stringify(d)]);return put(c,id,d)};
       TL.save('drills',{id:'trename00000000000001',name:'Old Tagged Drill',type:'Drill',minutes:15,cats:['Mental','Physical'],skills:['focus']});
-      TL.save('practices',{id:'trename00000000000002',date:TL.today(),length:60,theme:'Old practice',
+      TL.save('practices',{id:'trename00000000000002',date:TL.today(),completedAt:1,length:60,theme:'Old practice',
         blocks:[{id:'x',title:'Talk',minutes:10,cats:['Mental']},{id:'y',title:'Run',minutes:10,cats:['Physical']}]});
       TL.save('templates',{id:'trename00000000000003',name:'Old saved',blocks:[{id:'z',title:'Talk',minutes:5,cats:['Mental','Mental']}]});""")
     pg.wait_for_timeout(600)

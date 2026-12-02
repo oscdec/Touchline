@@ -70,7 +70,7 @@ with sync_playwright() as p:
           and pg.evaluate("TL.data.notes.length") == 0)
     pg.screenshot(path=str(SHOTS / "run-03-summary-ipad.png"))
     pg.click("#runDone"); pg.wait_for_selector("#runRow")
-    check("practice shows the run", "Run on" in pg.inner_text("#runRow"))
+    check("practice shows the run", "Completed with the timer on" in pg.inner_text("#runRow"))
     pm = pg.evaluate("TL.practiceMinutes(TL.byId('practices','testrun00000000000001'))")
     check("Insights/calendar count real minutes (skipped = 0)", 4.0 < pm < 4.7)
     pg.click("#planStart"); pg.click("#planRestart"); pg.wait_for_selector("#runView:not([hidden])")

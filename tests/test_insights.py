@@ -15,9 +15,9 @@ with sync_playwright() as p:
       TL.save('drills',{{id:'tdrillA00000000000001',name:'Test Drill A',cats:['Technical','Tactical'],skills:['Passing','Receiving'],minutes:20}});
       TL.save('drills',{{id:'tdrillB00000000000001',name:'Test Drill B',cats:['Physical'],skills:['Dribbling'],minutes:10}});
       const blk=(id,dr,m,c,s)=>({{id,drillId:dr,title:'x',minutes:m,cats:c,skills:s}});
-      TL.save('practices',{{date:'{D(2)}',season:'fall-2026',length:60,players:8,blocks:[blk('a','tdrillA00000000000001',20,['Technical','Tactical'],['Passing','Receiving']),blk('b','tdrillB00000000000001',10,['Physical'],['Dribbling']),{{id:'c',title:'Test water',minutes:10}}]}});
-      TL.save('practices',{{date:'{D(9)}',season:'fall-2026',length:60,players:10,blocks:[blk('a','tdrillA00000000000001',30,['Technical','Tactical'],['Passing','Receiving'])]}});
-      TL.save('practices',{{date:'{D(200)}',season:'spring-2026',length:60,blocks:[blk('a','tdrillB00000000000001',40,['Physical'],['Dribbling'])]}});
+      TL.save('practices',{{completedAt:1,date:'{D(2)}',season:'fall-2026',length:60,players:8,blocks:[blk('a','tdrillA00000000000001',20,['Technical','Tactical'],['Passing','Receiving']),blk('b','tdrillB00000000000001',10,['Physical'],['Dribbling']),{{id:'c',title:'Test water',minutes:10}}]}});
+      TL.save('practices',{{completedAt:1,date:'{D(9)}',season:'fall-2026',length:60,players:10,blocks:[blk('a','tdrillA00000000000001',30,['Technical','Tactical'],['Passing','Receiving'])]}});
+      TL.save('practices',{{completedAt:1,date:'{D(200)}',season:'spring-2026',length:60,blocks:[blk('a','tdrillB00000000000001',40,['Physical'],['Dribbling'])]}});
       TL.save('practices',{{date:'{(datetime.date.today()+datetime.timedelta(days=5)).isoformat()}',season:'fall-2026',length:60,blocks:[blk('a','tdrillB00000000000001',50,['Physical'],[])]}});""")
     pg.wait_for_timeout(400)
     pg.click("#insFilters .chip[data-v=season]"); pg.wait_for_timeout(100)
@@ -57,7 +57,7 @@ with sync_playwright() as p:
 
     ctx, pg = open_app(b, errors, "insights", viewport={"width": 390, "height": 844}, color_scheme="dark", is_mobile=True, has_touch=True)
     pg.evaluate(f"""TL.save('drills',{{id:'tdrillA00000000000001',name:'Test Drill With A Long Name For Phones',cats:['Mental'],skills:['Teamwork'],minutes:20}});
-      TL.save('practices',{{date:'{D(1)}',length:60,blocks:[{{id:'a',drillId:'tdrillA00000000000001',title:'x',minutes:25}}]}})""")
+      TL.save('practices',{{completedAt:1,date:'{D(1)}',length:60,blocks:[{{id:'a',drillId:'tdrillA00000000000001',title:'x',minutes:25}}]}})""")
     pg.wait_for_timeout(300); pg.click("#insFilters .chip[data-v=all]"); pg.wait_for_timeout(150)
     check("phone: no sideways scroll", pg.evaluate("document.documentElement.scrollWidth<=innerWidth"))
     check("phone: five tabs fit", pg.evaluate("[...document.querySelectorAll('.tab')].every(t=>t.getBoundingClientRect().right<=innerWidth)"))

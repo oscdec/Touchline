@@ -6,9 +6,9 @@
      run: {status: "running"|"paused"|"done", i (current block), blockAt (ms the current block started, moved on by pauses),
            pausedAt, startedAt, finishedAt}
      blocks[k].actualSec (how long it really ran, once finished), blocks[k].extraSec (time added or taken off).
-     prevRun: {run, times:[{actualSec, extraSec}]}, the finished run that "Start Again" replaced, so Discard Run can bring it back.
-   Discard Run (TL.discardRun, 2026-12-02): throws away a run started by accident. The practice goes back to how it was
-   before (its earlier run, or just the plan). p.noInsights = true leaves a practice out of Insights altogether.
+     prevRun: {run, completedAt, times:[{actualSec, extraSec}]}, how the practice was just before this run started.
+   Discard Run (TL.discardRun, 2026-12-02): throws away a run started by accident. The practice goes back to exactly how
+   it was before (just the plan, completed as planned, or its earlier run).
    The timer shows each block's notes and, for a Library item, its setup, points, equipment, link and boards.
    Insights and the calendar use the real times once a practice has been run (TL.ranMinutes in data.js). */
 (()=>{
@@ -55,8 +55,8 @@
     p=JSON.parse(JSON.stringify(practice));
     if(fresh||!p.run){
       const t=now();
-      if(p.run&&p.run.status==="done")p.prevRun={run:p.run,times:(p.blocks||[]).map(b=>({actualSec:b.actualSec??null,extraSec:b.extraSec??null}))};
-      else if(!p.run)delete p.prevRun;
+      p.prevRun={run:p.run||null,completedAt:p.completedAt||null,times:(p.blocks||[]).map(b=>({actualSec:b.actualSec??null,extraSec:b.extraSec??null}))};
+      delete p.completedAt;
       p.blocks=(p.blocks||[]).map(b=>{const c={...b};delete c.actualSec;delete c.extraSec;return c});
       p.run={status:"running",i:0,blockAt:t,startedAt:t,pausedAt:null};
       save();
@@ -95,41 +95,39 @@
     r.status="done";r.finishedAt=now();r.pausedAt=null;cancelChime();save();paint(true);
   }
   function endEarly(){
-    const s=TL.sheet({title:"End Practice Now?",cls:"run-end",body:[h("p",{text:"The block you're on ends now. Blocks you didn't get to count as skipped (0 minutes) in Insights."}),
+    const s=TL.sheet({title:"End Practice Now?",cls:"run-end",body:[h("p",{text:"The block you're on ends now and the practice is completed. Blocks you didn't get to count as skipped (0 minutes) in Insights."}),
         h("p",{class:"hint",text:"Started it by accident? Discard Run throws this run away instead."})],
       actions:[h("button",{type:"button",class:"ghost",id:"runEndDiscard",onclick:()=>{s.close();askDiscard()}},"Discard Run"),h("span",{class:"grow"}),
         h("button",{type:"button",class:"ghost",onclick:()=>s.close()},"Keep Going"),
         h("button",{type:"button",class:"primary",id:"runEndYes",onclick:()=>{s.close();finish()}},"End Practice")]});
   }
   /* ---- Discard a run (started by accident) ---- */
-  TL.discardRun=(q,{noInsights=false}={})=>{
-    const prev=q.prevRun;
+  TL.discardRun=q=>{
+    const prev=q.prevRun||{};
     q.blocks=(q.blocks||[]).map((b,k)=>{const c={...b};delete c.actualSec;delete c.extraSec;
-      const t=prev&&prev.times&&prev.times[k];if(t){if(t.actualSec!=null)c.actualSec=t.actualSec;if(t.extraSec!=null)c.extraSec=t.extraSec}return c});
-    if(prev&&prev.run)q.run=prev.run;else delete q.run;
+      const t=prev.times&&prev.times[k];if(t){if(t.actualSec!=null)c.actualSec=t.actualSec;if(t.extraSec!=null)c.extraSec=t.extraSec}return c});
+    if(prev.run)q.run=prev.run;else delete q.run;
+    if(prev.completedAt)q.completedAt=prev.completedAt;else delete q.completedAt;
     delete q.prevRun;
-    if(noInsights)q.noInsights=true;
     q.updatedAt=Date.now();
     return q;
   };
   /* The question before discarding; onDone(practice) gets the practice as it is afterwards. */
   TL.askDiscardRun=(q,onDone)=>{
-    const prev=q.prevRun&&q.prevRun.run;
-    const leaveOut=h("input",{type:"checkbox",id:"discardLeaveOut"});
+    const prev=q.prevRun||{};
     const s=TL.sheet({title:"Discard This Run?",cls:"discard-run",
-      body:[h("p",{text:prev?`The times from this run are thrown away and the run from ${TL.dateLabel(new Date(prev.startedAt).toISOString().slice(0,10))} comes back.`:
-          "The times from this run are thrown away. The practice goes back to just the plan, ready to start again, and nothing from this run counts in Insights."}),
-        h("label",{class:"check-row"},leaveOut,h("span",{},h("strong",{text:"Leave this practice out of Insights too"}),h("br"),
-          h("span",{class:"hint",text:"For a practice that didn't happen. Otherwise, once its date has passed, Insights counts its planned times."})))],
+      body:h("p",{text:prev.run&&prev.run.status==="done"?`The times from this run are thrown away and the run from ${TL.dateLabel(new Date(prev.run.startedAt).toISOString().slice(0,10))} comes back.`:
+          prev.completedAt?"The times from this run are thrown away. The practice goes back to Completed As Planned.":
+          "The times from this run are thrown away. The practice goes back to just the plan, ready to start again or Complete As Planned, and nothing from this run counts in Insights."}),
       actions:[h("button",{type:"button",class:"ghost",onclick:()=>s.close()},"Keep It"),h("span",{class:"grow"}),
-        h("button",{type:"button",class:"primary",id:"runDiscardYes",onclick:()=>{s.close();onDone(TL.discardRun(q,{noInsights:leaveOut.checked}))}},"Discard Run")]});
+        h("button",{type:"button",class:"primary",id:"runDiscardYes",onclick:()=>{s.close();onDone(TL.discardRun(q))}},"Discard Run")]});
   };
   function askDiscard(){
     TL.askDiscardRun(JSON.parse(JSON.stringify(p)),q=>{
       cancelChime();p=q;
       /* leave the timer first, so it doesn't start a new run for a practice that no longer has one */
       if(TL.planShow)TL.planShow(JSON.parse(JSON.stringify(q)));else location.hash="plan/"+q.id;
-      TL.save("practices",q);TL.toast(q.run?"Run discarded. The earlier run is back.":"Run discarded.",{ms:2500});
+      TL.save("practices",q);TL.toast(q.run?"Run discarded. The earlier run is back.":q.completedAt?"Run discarded. Back to Completed As Planned.":"Run discarded.",{ms:2500});
     });
   }
   function close(){

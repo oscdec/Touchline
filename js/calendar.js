@@ -31,11 +31,11 @@
       cells.push(h("div",{class:"cal-cell"+(key===today?" today":"")+(list.length?" has":""),"data-date":key},
         h("button",{type:"button",class:"cal-day","aria-label":TL.dateLabel(key,{long:true})+(list.length?", "+TL.plural(list.length,"practice"):", plan a practice"),
           onclick:()=>list.length===1?TL.showPractice(list[0]):list.length?pickOne(key,list):planOn(key)},String(d)),
-        list.map(p=>h("span",{class:"cal-p as-written"+(past?" past":" up"),"data-id":p.id},
+        list.map(p=>h("span",{class:"cal-p as-written"+(TL.isDone(p)?" past done":past?" past missed":" up"),"data-id":p.id},
           p.start?TL.timeLabel(p.start).replace(/:00/,"")+" ":"",p.theme||"Practice"))));
     }
     const inMonth=practices.filter(p=>p.date&&ym(p.date)===month).sort((a,b)=>a.date.localeCompare(b.date));
-    const mins=inMonth.filter(p=>p.date<=today).reduce((s,p)=>s+Math.round(TL.practiceMinutes(p)),0),held=inMonth.filter(p=>p.date<=today).length;
+    const mins=inMonth.filter(TL.isDone).reduce((s,p)=>s+Math.round(TL.practiceMinutes(p)),0),held=inMonth.filter(TL.isDone).length,upN=inMonth.filter(p=>!TL.isDone(p)&&p.date>=today).length;
     return h("div",{class:"calendar",id:"planCalendar"},
       h("div",{class:"cal-head"},
         h("button",{type:"button",class:"icon-btn","aria-label":"Previous month",id:"calPrev",onclick:()=>{month=shift(month,-1);TL.planRenderList()}},icon('<path d="M15 5l-7 7 7 7"/>')),
@@ -45,7 +45,7 @@
       h("div",{class:"cal-grid cal-dow","aria-hidden":"true"},["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>h("span",{text:d}))),
       h("div",{class:"cal-grid",id:"calGrid"},cells),
       h("p",{class:"hint cal-sum",id:"calSum",text:held?`${monthLabel(month)}: ${TL.plural(held,"practice")} held, ${mins} min of practice.`+
-        (inMonth.length>held?` ${inMonth.length-held} coming up.`:""):inMonth.length?`${TL.plural(inMonth.length,"practice")} coming up this month.`:"No practices this month. Tap a day to plan one."}),
+        (upN?` ${upN} coming up.`:""):upN?`${TL.plural(upN,"practice")} coming up this month.`:inMonth.length?"No completed practices this month.":"No practices this month. Tap a day to plan one."}),
       inMonth.length?h("ul",{class:"cards one-col cal-list",id:"calList"},inMonth.map(p=>h("li",{},
         h("button",{type:"button",class:"card","data-id":p.id,onclick:()=>TL.showPractice(p)},
           h("div",{class:"card-top"},h("span",{class:"card-title"+(TL.practiceTitle(p)?" as-written":""),text:TL.practiceTitle(p)||TL.dateLabel(p.date,{long:true})}),
@@ -67,7 +67,7 @@
   /* What we did: a read-only look at one practice. */
   TL.showPractice=p0=>{
     const p=TL.byId("practices",p0.id)||p0;
-    const today=TL.today(),done=(p.date||"")<=today;
+    const today=TL.today(),done=TL.isDone(p);
     let t=p.start||null;
     const blocks=(p.blocks||[]).map((b,i)=>{
       const tags=TL.blockTags(b),from=t;if(t)t=TL.addMinutes(t,b.minutes||0);
@@ -92,7 +92,7 @@
     const s=TL.sheet({title:TL.practiceTitle(p)||TL.dateLabel(p.date,{long:true}),wide:true,cls:"practice-sum"+(TL.practiceTitle(p)?" titled":""),body:h("div",{class:"form sum"},
       h("p",{class:"sum-meta as-written"},[TL.practiceTitle(p)?TL.dateLabel(p.date,{long:true}):null,TL.seasonLabel(TL.practiceSeason(p)),p.start?TL.timeLabel(p.start):null,p.length?`${total} of ${p.length} min`:total+" min",
         p.players?TL.plural(p.players,"player"):null].filter(Boolean).join(" · ")),
-      p.noInsights?h("p",{class:"hint",id:"sumOut",text:"Left out of Insights (cancelled or didn't happen)."}):null,
+      !done&&(p.date||"")<today?h("p",{class:"hint",id:"sumOut",text:"Not completed, so it doesn't count in Insights. Open it in Plan to Complete As Planned."}):null,
       mix,
       blocks.length?h("ol",{class:"sum-blocks"},blocks):h("p",{class:"hint",text:"No blocks were planned for this practice."}),
       notes?h("section",{id:"sumNotes"},h("h3",{class:"side-title",text:"Practice Notes"}),h("p",{class:"as-written prev-notes",text:notes})):null,

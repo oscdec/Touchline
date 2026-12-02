@@ -11,7 +11,7 @@ with sync_playwright() as p:
     past_day = month + "-01" if today[8:] != "01" else month + "-01"
     # Test data only (made-up names).
     pg.evaluate(f"""TL.save('drills',{{id:'testdrillcal000000001',name:'Test Cal Drill',minutes:20,cats:['Technical','Physical'],skills:['Passing']}});
-      TL.save('practices',{{id:'testcalpast0000000001',date:'{month}-01',season:TL.currentSeason(),start:'17:00',length:60,theme:'test cal theme',players:9,
+      TL.save('practices',{{id:'testcalpast0000000001',completedAt:1,date:'{month}-01',season:TL.currentSeason(),start:'17:00',length:60,theme:'test cal theme',players:9,
         blocks:[{{id:'b1',title:'Test Cal Drill',drillId:'testdrillcal000000001',minutes:20,cats:['Technical','Physical'],skills:['Passing'],notes:'test block note'}},
                 {{id:'b2',title:'Test own',minutes:10}}]}});
       TL.save('notes',{{text:'test cal note',practiceId:'testcalpast0000000001'}})""")
@@ -55,7 +55,7 @@ with sync_playwright() as p:
     ctx.close()
 
     ctx, pg = open_app(b, errors, "plan", viewport={"width": 390, "height": 844}, color_scheme="dark", is_mobile=True, has_touch=True)
-    pg.evaluate(f"TL.save('practices',{{date:'{month}-01',length:60,theme:'test phone',blocks:[{{id:'x',title:'x',minutes:30}}]}})"); pg.wait_for_timeout(200)
+    pg.evaluate(f"TL.save('practices',{{completedAt:1,date:'{month}-01',length:60,theme:'test phone',blocks:[{{id:'x',title:'x',minutes:30}}]}})"); pg.wait_for_timeout(200)
     pg.click(".view-switch [data-view=calendar]"); pg.wait_for_selector("#planCalendar")
     check("phone: no sideways scroll", pg.evaluate("document.documentElement.scrollWidth<=innerWidth"))
     small = pg.evaluate("""[...document.querySelectorAll('#planBody button, #planBody a')]

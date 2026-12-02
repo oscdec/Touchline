@@ -104,7 +104,7 @@ with sync_playwright() as p:
     pg.click("#planDelete"); pg.wait_for_timeout(200)
     check("delete goes back to list", pg.evaluate("location.hash") == "#plan" and pg.evaluate("TL.data.practices.length") == 1)
     pg.click(".toast-btn"); pg.wait_for_timeout(200)
-    check("undo brings it back under Past", pg.locator("#planPast .card").count() == 1)
+    check("undo brings it back (earlier, not completed)", pg.locator("#planMissed .card").count() == 1)
     pg.screenshot(path=str(SHOTS / "plan-04-list-ipad.png"))
     ctx.close()
 
