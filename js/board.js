@@ -48,7 +48,10 @@
     const w=half?W/2:W;
     for(let i=0;i<(half?5:10);i++)g.append(el("rect",{x:i*10,y:0,width:10,height:H,fill:i%2?"#3F8A52":"#45935A"}));
     g.append(el("rect",{x:0,y:0,width:w,height:H,...L}));
-    const bigGoal=(x0,dir)=>g.append(el("rect",{x:dir>0?x0-2:x0,y:H/2-3.6,width:2,height:7.2,fill:"rgba(255,255,255,.25)",stroke:"#fff","stroke-width":.35}));
+    /* full-size goal: net behind the goal line and a bold white frame (posts, sides and back) */
+    const bigGoal=(x0,dir)=>{const back=x0-dir*2;
+      g.append(el("rect",{x:Math.min(x0,back),y:H/2-3.6,width:2,height:7.2,fill:`url(#${netId})`}));
+      g.append(el("path",{d:`M${x0} ${H/2-3.6}H${back}V${H/2+3.6}H${x0}`,fill:"none",stroke:"#fff","stroke-width":.7,"stroke-linejoin":"round","stroke-linecap":"round"}));};
     if(!lines){bigGoal(0,1);if(!half)bigGoal(W,-1);return}
     const end=(x0,dir)=>{
       g.append(el("rect",{x:dir>0?x0:x0-16,y:H/2-18,width:16,height:36,...L}));
@@ -71,9 +74,11 @@
     for(let s=.25;s<=L-tail;s+=.25){const a=Math.sin(s/wl*2*Math.PI)*amp*Math.min(1,s/1.2,(L-tail-s)/1.2+.0001);d+=`L${(x1+ux*s+nx*a).toFixed(2)} ${(y1+uy*s+ny*a).toFixed(2)}`}
     return d+`L${x2} ${y2}`;
   }
+  let netId="goal-net",netSeq=0;   // each drawing gets its own net pattern (pictures in the list and the editor can share the page)
   function defs(svgEl){
     const d=el("defs");
-    const net=el("pattern",{id:"goal-net",width:.7,height:.7,patternUnits:"userSpaceOnUse"},
+    netId="goal-net-"+(++netSeq);
+    const net=el("pattern",{id:netId,width:.7,height:.7,patternUnits:"userSpaceOnUse"},
       el("rect",{width:.7,height:.7,fill:"rgba(255,255,255,.12)"}),el("path",{d:"M0 0H.7M0 0V.7",stroke:"rgba(255,255,255,.55)","stroke-width":.08}));
     d.append(net);
     for(const [k,c] of Object.entries(COLORS))
@@ -93,9 +98,9 @@
       g.append(grp);
     }
   }
-  /* Mini goal, 5 ft wide by 3 ft deep (5:3), sized as if the full pitch were an 8U field about 40 yards long,
-     so it sits sensibly next to the player markers. Drawn with its opening to the right; it.r turns it. */
-  const GW=4.2,GD=2.5;
+  /* Mini goal, 5 ft wide by 3 ft deep (5:3). Sized as if the full pitch were an 8U field about 40 yards long, then
+     taken to 75% (Kyle, 2026-12-01). Drawn with its opening to the right; it.r turns it. */
+  const GW=3.15,GD=1.875;
   const itemTf=it=>`translate(${it.x} ${it.y})`+(it.r?` rotate(${it.r})`:"");
   function drawItems(g,items,{hit=false,selected=null,turn=0}={}){
     for(const it of items){
@@ -112,9 +117,9 @@
       }else if(it.k==="cone"){
         grp.append(el("path",{d:"M0 -1.7L1.5 1.2H-1.5Z",fill:"#F5B83D",stroke:"#7A4A00","stroke-width":.2}));
       }else if(it.k==="goal"){
-        grp.append(el("rect",{x:-GD/2,y:-GW/2,width:GD,height:GW,fill:"url(#goal-net)"}));
+        grp.append(el("rect",{x:-GD/2,y:-GW/2,width:GD,height:GW,fill:`url(#${netId})`}));
         grp.append(el("path",{d:`M${GD/2} ${-GW/2}H${-GD/2}V${GW/2}H${GD/2}`,fill:"none",stroke:"#fff","stroke-width":.45,"stroke-linejoin":"round","stroke-linecap":"round"}));
-        grp.append(el("circle",{cx:GD/2,cy:-GW/2,r:.35,fill:"#fff"}));grp.append(el("circle",{cx:GD/2,cy:GW/2,r:.35,fill:"#fff"}));
+        grp.append(el("circle",{cx:GD/2,cy:-GW/2,r:.3,fill:"#fff"}));grp.append(el("circle",{cx:GD/2,cy:GW/2,r:.3,fill:"#fff"}));
       }
       g.append(grp);
     }
@@ -286,7 +291,7 @@
       remember();
       const it={id:TL.newId().slice(0,8),k:tool,x:p.x,y:p.y};
       if(tool==="a"||tool==="b")it.n=nextNum(tool);
-      if(tool==="goal")it.r=p.x<(cur.pitch==="half"?W/4:W/2)?0:180;   // opening faces the middle of the pitch
+      if(tool==="goal")it.r=cur.pitch==="half"||p.x<W/2?180:0;   // opening faces the nearest end goal (the half pitch has one, on the left)
       cur.items.push(it);sel=null;drag={kind:"item",it,dx:0,dy:0,moved:true,placed:true};changed();return;
     }
     /* pass, run, draw */

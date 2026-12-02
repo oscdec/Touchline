@@ -2,7 +2,7 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** No. All four tabs, rounds 2–10 and the 4:11 PM bug fix done; last updated 2026-12-01 21:18 EST.
+**In progress:** No. All four tabs done; last updated 2026-12-01 21:32 EST.
 
 ## Round 2 (asked 2026-12-01, just after midnight)
 Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Mental**; items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
@@ -55,6 +55,10 @@ Kyle: the Notes tab shouldn't be tied to practices: a running notepad for gettin
 ## Round 10 (asked 2026-12-01, 9:14 PM)
 Kyle: a mini goal button on the Board (about 3 ft deep by 5 ft wide); a toggle to turn all field lines off/on except the goal lines and touchlines; and (9:15 PM) keep the full-size goals when the lines are off.
 - [x] 10a. Goal tool and Lines toggle (live in touchline-v25)
+
+## Round 11 (asked 2026-12-01, 9:30 PM)
+Kyle: mini goals about 75% of their size; a net and bold outlines on the full-size goals; mini goals face the goal by default, not the middle.
+- [x] 11a. Smaller mini goals, new default direction, netted full-size goals (live in touchline-v26)
 
 ## Ground rules from Kyle
 - **No content.** Do not add any drills, exercises, practice games, sample practices, sample notes or other example content. Build only the app pages; every tab starts empty with clear ways for Kyle to add his own.
@@ -225,6 +229,11 @@ Kyle: a mini goal button on the Board (about 3 ft deep by 5 ft wide); a toggle t
 - Older notes that had been tied to a practice were moved, once, into that practice's Practice Notes (oldest first) and left the notepad. Old notes tied to a practice that no longer exists stay in the notepad.
 
 ### Round 10: mini goals and field lines
-- **Goal** tool: tap to place a mini goal, 5 ft wide by 3 ft deep (5:3), drawn as a white frame with a net. It's sized as if the full pitch were an 8U field about 40 yards long, so it sits sensibly next to the players; on this board's scale it's a little smaller than the full-size goals at each end. A goal placed on the left half faces right, on the right half faces left (toward the middle).
+- **Goal** tool: tap to place a mini goal, 5 ft wide by 3 ft deep (5:3), drawn as a white frame with a net. It's sized as if the full pitch were an 8U field about 40 yards long, so it sits sensibly next to the players; on this board's scale it's a little smaller than the full-size goals at each end. (Round 11 made it smaller and changed its direction; see below.)
 - **Turn**: with Move picked, tap a goal and a Turn button appears in the tool strip; each tap turns it 45°. Dragging keeps its direction. Remove, Erase, undo/redo work as for any piece.
 - **Lines** (button after undo/redo, at the start of the tool strip): turns off the halfway line, center circle, penalty and goal boxes, spots, arcs and corner arcs. The **touchlines, goal lines and full-size goals always stay**. The setting is saved with each board (and shown in its picture in the list); undo/redo covers it. The button looks crossed out while lines are off.
+
+### Round 11: goal size, direction and nets
+- Mini goals are 75% of the Round 10 size (still 5:3, wide to deep).
+- A new mini goal faces the nearest end goal: on the left half its opening faces the left goal, on the right half the right goal. On the half pitch it faces the one goal (on the left). Turn still turns it 45° at a time.
+- The full-size goals at each end now have a net behind the goal line and a bold white frame. They show the same way when Lines are off.
