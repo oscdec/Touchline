@@ -26,7 +26,7 @@
 
   function practicesInFrame(){
     const today=TL.today();
-    let list=TL.data.practices.filter(p=>p.date&&p.date<=today);
+    let list=TL.data.practices.filter(p=>p.date&&p.date<=today&&!p.noInsights);   // noInsights: left out by Discard Run
     if(st.frame==="season"){const s=st.season||TL.currentSeason();list=list.filter(p=>TL.practiceSeason(p)===s)}
     else if(st.frame!=="all"){const d=new Date();const days={"4w":28,"3m":91,"12m":365}[st.frame];d.setDate(d.getDate()-days+1);const from=iso(d);list=list.filter(p=>p.date>=from)}
     return list.sort((a,b)=>a.date.localeCompare(b.date));
@@ -133,7 +133,7 @@
     const list=practicesInFrame();
     if(!list.length){
       TL.fill(root,filters,h("div",{class:"empty"},icon('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),h("h3",{text:"Nothing To Show Yet"}),
-        h("p",{text:TL.data.practices.some(p=>p.date&&p.date<=TL.today())?
+        h("p",{text:TL.data.practices.some(p=>p.date&&p.date<=TL.today()&&!p.noInsights)?
           `No practices held in ${frameLabel()}. Try another time frame.`:
           "Once practices have happened, this shows what you've worked on: time by the Big 4 (physical, technical, tactical, psychological), by your own tags, over time, and your most-used drills. Tag your Library items to fill it in."})));
       return;

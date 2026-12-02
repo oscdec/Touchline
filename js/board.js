@@ -188,6 +188,10 @@
     return {world:g,layer:content,turn};
   }
 
+  /* A still picture of a board (for the practice timer). */
+  TL.boardPicture=b=>{const pic=document.createElementNS(NS,"svg");pic.setAttribute("class","thumb"+(b.pitch==="half"?" half":""));
+    pic.setAttribute("role","img");pic.setAttribute("aria-label",b.name||"Board");render(pic,b,{thumb:true});return pic};
+
   /* ---- List ---- */
   function bcard(b){
     const pic=document.createElementNS(NS,"svg");pic.setAttribute("class","thumb");pic.setAttribute("aria-hidden","true");

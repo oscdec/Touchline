@@ -111,6 +111,10 @@
   TL.newPracticeOn=date=>open(blankPractice(date),{fresh:true});
   /* Open a practice in the editor from an up-to-date copy (the timer hands its copy back this way). */
   TL.planShow=p=>{leave();cur=JSON.parse(JSON.stringify(p));cur.blocks=cur.blocks||[];curCol="practices";location.hash="plan/"+p.id};
+  /* Discard Run: for a run started by accident (run.js TL.askDiscardRun) */
+  function discardBtn(){return h("button",{type:"button",class:"ghost",id:"planDiscard",onclick:()=>{flush();
+    TL.askDiscardRun(JSON.parse(JSON.stringify(cur)),q=>{Object.keys(cur).forEach(k=>delete cur[k]);Object.assign(cur,q);flush();renderEditor(cur.id,"practices");
+      TL.toast(cur.run?"Run discarded. The earlier run is back.":"Run discarded.",{ms:2500})})}},"Discard Run")}
   function startRun(fresh){flush();const p=JSON.parse(JSON.stringify(cur));leave();TL.runPractice(p,{fresh})}
   /* Show a practice that was just made here (before the database has handed it back). */
   /* Show a practice that was just made here (before the database has handed it back). freshId: made with
@@ -424,14 +428,16 @@
       side=h("aside",{class:"plan-side",id:"planSide"});
       const r=p.run,ran=r&&r.status==="done";
       runEl=h("div",{class:"run-row",id:"runRow"},
-        r&&!ran?h("button",{type:"button",class:"primary big",id:"planStart",onclick:()=>startRun(false)},icon('<path d="M8 5v14l11-7z"/>'),r.status==="paused"?"Timer Paused · Open":"Timer Running · Open"):
+        r&&!ran?[h("button",{type:"button",class:"primary big",id:"planStart",onclick:()=>startRun(false)},icon('<path d="M8 5v14l11-7z"/>'),r.status==="paused"?"Timer Paused · Open":"Timer Running · Open"),discardBtn()]:
         ran?[h("span",{class:"run-row-t",text:`Run on ${TL.dateLabel(new Date(r.startedAt).toISOString().slice(0,10))}: ${Math.round(TL.practiceMinutes(p))} min of ${used(p)} planned.`}),
              h("button",{type:"button",class:"ghost",id:"planStart",onclick:()=>{
                const s=TL.sheet({title:"Start The Timer Again?",body:h("p",{text:"This clears the times recorded last run and starts again from the first block."}),
                  actions:[h("button",{type:"button",class:"ghost",onclick:()=>s.close()},"Cancel"),h("span",{class:"grow"}),
-                   h("button",{type:"button",class:"primary",id:"planRestart",onclick:()=>{s.close();startRun(true)}},"Start Again")]})}},"Start Again")]:
+                   h("button",{type:"button",class:"primary",id:"planRestart",onclick:()=>{s.close();startRun(true)}},"Start Again")]})}},"Start Again"),discardBtn()]:
         h("button",{type:"button",class:"primary big",id:"planStart",disabled:!p.blocks.length,onclick:()=>startRun(true)},icon('<path d="M8 5v14l11-7z"/>'),"Start Practice"),
-        !r&&!p.blocks.length?h("span",{class:"hint",text:"Add blocks, then start the timer at practice."}):null);
+        !r&&!p.blocks.length?h("span",{class:"hint",text:"Add blocks, then start the timer at practice."}):null,
+        p.noInsights?h("div",{class:"run-row-out",id:"planOut"},h("span",{text:"Left out of Insights."}),
+          h("button",{type:"button",class:"link-btn",id:"planCountIt",onclick:()=>{delete cur.noInsights;flush();renderEditor(cur.id,"practices");TL.toast("This practice counts in Insights again.",{ms:2000})}},"Count It Again")):null);
     }
     const lockNote=!isT&&p.locked?h("div",{class:"lock-banner",id:"lockBanner"},icon(LOCK),
       h("span",{text:"Locked. The plan can't be changed. You can still run the timer, copy it or save it to the Library."}),

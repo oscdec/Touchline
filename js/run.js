@@ -6,6 +6,10 @@
      run: {status: "running"|"paused"|"done", i (current block), blockAt (ms the current block started, moved on by pauses),
            pausedAt, startedAt, finishedAt}
      blocks[k].actualSec (how long it really ran, once finished), blocks[k].extraSec (time added or taken off).
+     prevRun: {run, times:[{actualSec, extraSec}]}, the finished run that "Start Again" replaced, so Discard Run can bring it back.
+   Discard Run (TL.discardRun, 2026-12-02): throws away a run started by accident. The practice goes back to how it was
+   before (its earlier run, or just the plan). p.noInsights = true leaves a practice out of Insights altogether.
+   The timer shows each block's notes and, for a Library item, its setup, points, equipment, link and boards.
    Insights and the calendar use the real times once a practice has been run (TL.ranMinutes in data.js). */
 (()=>{
   const {h,icon,ICONS}=TL;
@@ -51,6 +55,8 @@
     p=JSON.parse(JSON.stringify(practice));
     if(fresh||!p.run){
       const t=now();
+      if(p.run&&p.run.status==="done")p.prevRun={run:p.run,times:(p.blocks||[]).map(b=>({actualSec:b.actualSec??null,extraSec:b.extraSec??null}))};
+      else if(!p.run)delete p.prevRun;
       p.blocks=(p.blocks||[]).map(b=>{const c={...b};delete c.actualSec;delete c.extraSec;return c});
       p.run={status:"running",i:0,blockAt:t,startedAt:t,pausedAt:null};
       save();
@@ -89,9 +95,42 @@
     r.status="done";r.finishedAt=now();r.pausedAt=null;cancelChime();save();paint(true);
   }
   function endEarly(){
-    const s=TL.sheet({title:"End Practice Now?",cls:"run-end",body:h("p",{text:"The block you're on ends now. Blocks you didn't get to count as skipped (0 minutes) in Insights."}),
-      actions:[h("button",{type:"button",class:"ghost",onclick:()=>s.close()},"Keep Going"),h("span",{class:"grow"}),
+    const s=TL.sheet({title:"End Practice Now?",cls:"run-end",body:[h("p",{text:"The block you're on ends now. Blocks you didn't get to count as skipped (0 minutes) in Insights."}),
+        h("p",{class:"hint",text:"Started it by accident? Discard Run throws this run away instead."})],
+      actions:[h("button",{type:"button",class:"ghost",id:"runEndDiscard",onclick:()=>{s.close();askDiscard()}},"Discard Run"),h("span",{class:"grow"}),
+        h("button",{type:"button",class:"ghost",onclick:()=>s.close()},"Keep Going"),
         h("button",{type:"button",class:"primary",id:"runEndYes",onclick:()=>{s.close();finish()}},"End Practice")]});
+  }
+  /* ---- Discard a run (started by accident) ---- */
+  TL.discardRun=(q,{noInsights=false}={})=>{
+    const prev=q.prevRun;
+    q.blocks=(q.blocks||[]).map((b,k)=>{const c={...b};delete c.actualSec;delete c.extraSec;
+      const t=prev&&prev.times&&prev.times[k];if(t){if(t.actualSec!=null)c.actualSec=t.actualSec;if(t.extraSec!=null)c.extraSec=t.extraSec}return c});
+    if(prev&&prev.run)q.run=prev.run;else delete q.run;
+    delete q.prevRun;
+    if(noInsights)q.noInsights=true;
+    q.updatedAt=Date.now();
+    return q;
+  };
+  /* The question before discarding; onDone(practice) gets the practice as it is afterwards. */
+  TL.askDiscardRun=(q,onDone)=>{
+    const prev=q.prevRun&&q.prevRun.run;
+    const leaveOut=h("input",{type:"checkbox",id:"discardLeaveOut"});
+    const s=TL.sheet({title:"Discard This Run?",cls:"discard-run",
+      body:[h("p",{text:prev?`The times from this run are thrown away and the run from ${TL.dateLabel(new Date(prev.startedAt).toISOString().slice(0,10))} comes back.`:
+          "The times from this run are thrown away. The practice goes back to just the plan, ready to start again, and nothing from this run counts in Insights."}),
+        h("label",{class:"check-row"},leaveOut,h("span",{},h("strong",{text:"Leave this practice out of Insights too"}),h("br"),
+          h("span",{class:"hint",text:"For a practice that didn't happen. Otherwise, once its date has passed, Insights counts its planned times."})))],
+      actions:[h("button",{type:"button",class:"ghost",onclick:()=>s.close()},"Keep It"),h("span",{class:"grow"}),
+        h("button",{type:"button",class:"primary",id:"runDiscardYes",onclick:()=>{s.close();onDone(TL.discardRun(q,{noInsights:leaveOut.checked}))}},"Discard Run")]});
+  };
+  function askDiscard(){
+    TL.askDiscardRun(JSON.parse(JSON.stringify(p)),q=>{
+      cancelChime();p=q;
+      /* leave the timer first, so it doesn't start a new run for a practice that no longer has one */
+      if(TL.planShow)TL.planShow(JSON.parse(JSON.stringify(q)));else location.hash="plan/"+q.id;
+      TL.save("practices",q);TL.toast(q.run?"Run discarded. The earlier run is back.":"Run discarded.",{ms:2500});
+    });
   }
   function close(){
     cancelChime();
@@ -158,9 +197,23 @@
     /* what to do in this block */
     const d=b.drillId&&TL.byId("drills",b.drillId);
     const sec=(label,text)=>text?h("div",{class:"run-note"},h("span",{class:"label",text:label}),h("p",{class:"as-written",text})):null;
-    TL.fill(els.info,sec("Notes",b.notes),d?sec("Setup",d.setup):null,d?sec("Coaching Points",d.points):null,d?sec("Equipment",d.equipment):null);
+    const link=d&&d.link&&/^https?:\/\//i.test(d.link)?h("a",{class:"run-open",id:"runLink",href:d.link,target:"_blank",rel:"noopener"},icon(ICONS.link),
+      h("span",{},"Open Link",h("small",{class:"as-written",text:(()=>{try{return new URL(d.link).hostname.replace(/^www\./,"")}catch(e){return ""}})()}))):null;
+    const boards=d&&TL.boardPicture?TL.data.boards.filter(x=>x.drillId===d.id).sort((a,c)=>(a.createdAt||0)-(c.createdAt||0)):[];
+    TL.fill(els.info,
+      boards.length?h("div",{class:"run-boards",id:"runBoards"},boards.map(bd=>h("button",{type:"button",class:"run-board",onclick:()=>bigBoard(bd)},
+        TL.boardPicture(bd),h("span",{class:"as-written",text:bd.name||"Board"})))):null,
+      link,
+      sec("Notes",b.notes),d?sec("Setup",d.setup):null,d?sec("Coaching Points",d.points):null,d?sec("Equipment",d.equipment):null);
     els.info.hidden=!els.info.childNodes.length;
     paintList();
+  }
+  /* A board, big, over the timer (the timer keeps going). Open On The Board edits it and comes back here. */
+  function bigBoard(bd){
+    const s=TL.sheet({title:bd.name||"Board",wide:true,cls:"run-board-sheet",
+      body:h("div",{class:"run-board-big"},TL.boardPicture(bd)),
+      actions:[h("button",{type:"button",class:"ghost",id:"runBoardEdit",onclick:()=>{s.close();TL.openBoard(bd.id,{back:"plan/"+p.id+"/run"})}},icon(ICONS.board),"Open On The Board"),
+        h("span",{class:"grow"}),h("button",{type:"button",class:"primary",onclick:()=>s.close()},"Close")]});
   }
   function paintList(){
     const r=p.run,b=p.blocks[r.i];
@@ -192,7 +245,8 @@
       h("div",{class:"run-notebox"},h("label",{class:"label",for:"runNote",text:"Practice Notes"}),note,h("p",{class:"run-state",text:"Saved as you type, with this practice."})),
       h("div",{class:"run-go"},
         saved?null:h("button",{type:"button",class:"run-pause",id:"runSaveLib",onclick:()=>{clearTimeout(nt);save();TL.saveToLibrary(p)}},"Save To Library"),
-        h("button",{type:"button",class:"run-next",id:"runDone",onclick:()=>{clearTimeout(nt);save();close()}},"Back To Practice"))));
+        h("button",{type:"button",class:"run-next",id:"runDone",onclick:()=>{clearTimeout(nt);save();close()}},"Back To Practice")),
+      h("button",{type:"button",class:"run-link run-discard",id:"runDiscard",onclick:()=>{clearTimeout(nt);save();askDiscard()}},"Started By Accident? Discard This Run")));
   }
   function show(){
     const id=routeId();
@@ -208,6 +262,7 @@
   }
   window.addEventListener("hashchange",show);
   document.addEventListener("tl:data",e=>{
+    if((e.detail==="boards"||e.detail==="drills")&&p&&!view.hidden&&els){paint(true);return}
     if(e.detail!=="practices"||!routeId())return;
     if(!p){show();return}
     /* changes made on the other device win if they're newer than ours */

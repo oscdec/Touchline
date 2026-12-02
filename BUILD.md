@@ -2,7 +2,7 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** No. All four tabs, rounds 2–14 and the 4:11 PM and 9:37 PM bug fixes done; last updated 2026-12-02 10:11 EST.
+**In progress:** No. All four tabs, rounds 2–15 and the 4:11 PM and 9:37 PM bug fixes done; last updated 2026-12-02 14:02 EST.
 
 ## Round 2 (asked 2026-12-01, just after midnight)
 Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Psychological** (Psychological was "Mental" until 2026-12-02); items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
@@ -76,6 +76,10 @@ Kyle: resize the text box on the Board, to control where it lies on the picture;
 ## Round 14 (asked 2026-12-02, 10:08 AM)
 Kyle: rename the Big 4 tag "Mental" to "Psychological" throughout the whole app.
 - [x] 14a. Mental → Psychological everywhere (live in touchline-v30; test: `tests/test_rename.py`)
+
+## Round 15 (asked 2026-12-02, 1:56 PM)
+Kyle: in the actual practice (the timer) I can't see the associated boards or any links. Sometimes I start a practice by accident: I need a way to discard these afterwards and have them not count towards Insights.
+- [x] 15a. Boards and link in the timer; Discard Run; leave a practice out of Insights (live in touchline-v31; test: `tests/test_discard.py`)
 
 ## Ground rules from Kyle
 - **No content.** Do not add any drills, exercises, practice games, sample practices, sample notes or other example content. Build only the app pages; every tab starts empty with clear ways for Kyle to add his own.
@@ -271,4 +275,10 @@ Kyle: rename the Big 4 tag "Mental" to "Psychological" throughout the whole app.
 ### Round 14: Mental is now Psychological
 - The fourth Big 4 category is **Psychological** everywhere: Library tags and filter, the item editor, practice blocks, saved practices, the calendar, and Insights (same gold color).
 - Anything already tagged Mental (Library items, blocks in practices, saved practices) shows as Psychological straight away, and is rewritten once in the cloud, so both devices agree. Nothing else about those items changes.
+
+### Round 15: boards in the timer, Discard Run
+- **Timer:** for a block that comes from the Library, the side panel (below the timer on a phone) shows **pictures of the item's boards** and its **Open Link** button, above the notes, setup, coaching points and equipment. Tap a board to see it big over the timer; the timer keeps going. **Open On The Board** opens it on the Board tab; its back button (**Back To Practice**) returns to the timer.
+- **Discard Run** throws away a run started by accident. It's in three places: the timer's **End Practice** box, the **Practice Done** screen ("Started By Accident? Discard This Run"), and the practice page beside **Timer Running · Open** or **Start Again**. It asks first.
+  - The practice goes back to how it was before the run: just the plan (ready to start again), or, if the accident was a **Start Again** on a practice already run, the earlier run's times come back.
+  - A practice with no run counts in Insights by its planned times once its date has passed, like any practice not timed. To stop that (a practice that didn't happen), tick **Leave this practice out of Insights too** in the Discard box. The practice page then says **Left out of Insights** with **Count It Again**.
 
