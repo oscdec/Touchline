@@ -2,7 +2,7 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** No. All four tabs, rounds 2–17 and the 4:11 PM and 9:37 PM bug fixes done; last updated 2026-12-02 18:54 EST.
+**In progress:** No. All four tabs, rounds 2–18 and the 4:11 PM and 9:37 PM bug fixes done; last updated 2026-12-10 15:28 EST.
 
 ## Round 2 (asked 2026-12-01, just after midnight)
 Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Psychological** (Psychological was "Mental" until 2026-12-02); items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
@@ -88,6 +88,10 @@ Kyle: add the switch so a cancelled or unstarted practice doesn't count towards 
 ## Round 17 (asked 2026-12-02, 6:44 PM)
 Kyle: a "Complete As Planned" button on the practice page that moves the practice to the completed section and counts its times in Insights. (He also asked for a Discard button in the timer, then withdrew it at 6:45 PM: the existing Discard Run works for him.) Remove features the new one makes redundant.
 - [x] 17a. Complete As Planned; only completed practices count in Insights; Plan list Coming Up / Not Completed / Completed; the Count In Insights switch and Discard Run's leave-out box removed (live in touchline-v33; test: `tests/test_discard.py`)
+
+## Round 18 (asked 2026-12-10, 3:25 PM)
+Kyle: anything in the Library with a "To Be Completed" tag goes at the top of the list, the rest alphabetical as now, with a line between them.
+- [x] 18a. To Be Completed items first, then a line (live in touchline-v34; test: `tests/test_libtodo.py`)
 
 ## Ground rules from Kyle
 - **No content.** Do not add any drills, exercises, practice games, sample practices, sample notes or other example content. Build only the app pages; every tab starts empty with clear ways for Kyle to add his own.
@@ -301,3 +305,7 @@ Kyle: a "Complete As Planned" button on the practice page that moves the practic
 - **Plan list:** **Coming Up** (not completed, today on), **Not Completed** (earlier and never completed, with a note that they don't count and how to complete them), **Completed**. The season switch narrows the last two. A running or paused practice shows a Running / Paused tag.
 - **Calendar:** month total counts completed practices; earlier practices never completed are struck through; What We Did says when one wasn't completed.
 - **Existing data:** practices from before this change that weren't run with the timer show under Not Completed until Kyle opens them and taps Complete As Planned (not done automatically, since some may not have happened).
+
+
+### Round 18: To Be Completed at the top of the Library
+- Drills and games with the Your Tag **To Be Completed** (any capitals, spaces or dashes, e.g. "to be completed", "To-Be Completed") show first, A to Z, then a coral line across the list, then everything else A to Z. Search and filters still apply; the line only shows when both parts have items.

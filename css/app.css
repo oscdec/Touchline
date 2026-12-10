@@ -572,3 +572,5 @@ body.running{overflow:hidden}
 .tool-toggle[aria-pressed="false"]{opacity:.6;text-decoration:line-through}
 .tool-toggle[aria-pressed="true"]{background:var(--card);color:var(--ink);border-color:var(--line)}
 body.board-big .tool-toggle[aria-pressed="true"]{background:rgba(255,255,255,.92);color:#24124A}
+/* Library: line between "To Be Completed" items and the rest */
+.lib-divider{grid-column:1/-1;list-style:none;height:0;border-top:2px solid var(--accent-ink);margin:6px 0;opacity:.55;padding:0;background:none;box-shadow:none;min-height:0}

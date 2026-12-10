@@ -87,6 +87,8 @@
     if(hadFocus){search.focus();search.setSelectionRange(f.q.length,f.q.length)}
     renderList();
   }
+  /* the "To Be Completed" tag, whatever its capitals, spaces or dashes */
+  const isToDo=d=>(d.skills||[]).some(s=>String(s).toLowerCase().replace(/[^a-z]/g,"")==="tobecompleted");
   function renderList(){
     const list=document.getElementById("libList");if(!list)return;
     const all=TL.data.drills.slice().sort(TL.byName),shown=all.filter(d=>matches(d,f));
@@ -95,7 +97,9 @@
     count.replaceChildren(filtered?`${shown.length} of ${all.length}`:TL.plural(all.length,"item"));
     if(filtered)count.append(h("button",{type:"button",class:"link-btn",id:"libClear",onclick:()=>{Object.keys(f).forEach(k=>f[k]="");render()}},"Clear Filters"));
     if(allSkills().length)count.append(h("span",{class:"grow"}),h("button",{type:"button",class:"link-btn",id:"libTags",onclick:manageTags},"Manage Tags"));
-    list.replaceChildren(...shown.map(card));
+    /* Items tagged "To Be Completed" come first, then a line, then everything else; each part A to Z (Kyle, 2026-12-10). */
+    const first=shown.filter(isToDo),rest=shown.filter(d=>!isToDo(d));
+    list.replaceChildren(...first.map(card),...(first.length&&rest.length?[h("li",{class:"lib-divider",id:"libDivider",role:"separator","aria-hidden":"true"})]:[]),...rest.map(card));
     if(!shown.length)list.append(h("li",{class:"none",text:"Nothing matches. Try fewer filters."}));
   }
 
