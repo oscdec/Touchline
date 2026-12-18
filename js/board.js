@@ -6,7 +6,8 @@
              t (text: the words, shown in a small box that always reads upright), w, h (text: box size set by dragging its corner;
              the words wrap and their size fits the box; missing = sized to the words on one line)}],
     lines: false hides the field markings except the touchlines, goal lines and full-size goals (missing = shown),
-    marks: [{id, k: "pass"|"run"|"dribble"|"draw"|"line", pts: [x1,y1,x2,y2,...]}], createdAt, updatedAt}
+    marks: [{id, k: "pass"|"run"|"dribble"|"draw"|"line"|"box"|"circle", pts: [x1,y1,x2,y2,...], c (box/circle: color key)}], createdAt, updatedAt}
+   ("box": pts are two opposite corners. "circle": pts are the centre and a point on the edge. Colors: SHAPE_COLORS.)
    ("line" is a plain straight line, e.g. the edge of a smaller pitch; it snaps straight across or along when nearly so.)
    Coordinates are pitch units: the full pitch is 100 × 64 (goal to goal along x); the half pitch shows x 0–50.
    The pitch is made as big as the screen allows: it fills the space down to the tab bar, and is drawn standing up
@@ -35,13 +36,15 @@
     ["a","Coral",'<circle cx="12" cy="12" r="7" class="ti-a"/>'],
     ["b","Cream",'<circle cx="12" cy="12" r="7" class="ti-b"/>'],
     ["ball","Ball",'<circle cx="12" cy="12" r="6"/><path d="M12 8l3 2-1 4h-4l-1-4z"/>'],
-    ["cone","Cone",'<path d="M12 4l6 15H6z"/><path d="M4 19h16"/>'],
+    ["cone","Cone",'<path d="M8.5 18.5l2.6-13h1.8l2.6 13z"/><path d="M5 19h14"/><path d="M10 12.5h4"/>'],
     ["goal","Goal",'<path d="M19 6H6v12h13"/><path d="M6 10h13M6 14h13M10 6v12M14 6v12" stroke-width="1" opacity=".55"/>'],
     ["pass","Pass",'<path d="M4 18L19 6"/><path d="M13 6h6v6"/>'],
     ["run","Run",'<path d="M4 18L19 6" stroke-dasharray="3 3"/><path d="M13 6h6v6"/>'],
     ["dribble","Dribble",'<path d="M3 17c1.5-3 3.5 1 5-2s3.5 1 5-2 3-1 4-3"/><path d="M14 7h5v5"/>'],
     ["draw","Draw",'<path d="M4 17c3-6 5 2 8-4s5-6 8-3"/>'],
     ["line","Line",'<path d="M5 19L19 5"/><circle cx="5" cy="19" r="1.6"/><circle cx="19" cy="5" r="1.6"/>'],
+    ["box","Box",'<rect x="4" y="6" width="16" height="12" rx="1"/>'],
+    ["circle","Circle",'<circle cx="12" cy="12" r="7.5"/>'],
     ["text","Text",'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 9h8M12 9v7"/>'],
     ["erase","Erase",'<path d="M5 15l8-9 6 6-7 8H8z"/><path d="M9 20h11"/>'],
   ];
@@ -79,6 +82,11 @@
   }
   const COLORS={pass:"#FFFFFF",run:"#F7B6D2",dribble:"#FFFFFF",draw:"#FFE27A",line:"#FFFFFF"};
   const NO_HEAD={draw:1,line:1};
+  /* Box and circle colors, in Kyle's order (2026-12-18). The green is a bright lime so it stands out on the grass. */
+  const SHAPE_COLORS=[["orange","Orange","#FF8A1F"],["yellow","Yellow","#FFE135"],["blue","Blue","#4DA3FF"],["red","Red","#FF3B30"],["green","Green","#B6FF3B"]];
+  const shapeHex=c=>(SHAPE_COLORS.find(x=>x[0]===c)||SHAPE_COLORS[0])[2];
+  /* Snap to grid: things put on the field land on a 2-unit grid (the full pitch is 100 × 64). A choice kept on this device. */
+  const GRID=2;
   /* A dribble is drawn as a wavy line from start to end, with a short straight bit before the arrowhead. */
   function wavy(x1,y1,x2,y2){
     const L=Math.hypot(x2-x1,y2-y1);if(L<.01)return `M${x1} ${y1}`;
@@ -101,6 +109,17 @@
   function drawMarks(g,marks,{hit=false,selected=null}={}){
     for(const m of marks){
       const p=m.pts||[];if(p.length<4)continue;
+      if(m.k==="box"||m.k==="circle"){
+        const col=shapeHex(m.c);let sd;
+        if(m.k==="box"){const x=Math.min(p[0],p[2]),y=Math.min(p[1],p[3]),w2=Math.abs(p[2]-p[0]),h2=Math.abs(p[3]-p[1]);sd=`M${x} ${y}h${w2}v${h2}h${-w2}Z`}
+        else{const r=Math.hypot(p[2]-p[0],p[3]-p[1]);sd=`M${p[0]-r} ${p[1]}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`}
+        const grp=el("g",{"data-id":m.id,class:"mark shape"+(selected===m.id?" sel":"")});
+        if(selected===m.id)grp.append(el("path",{d:sd,fill:"none",stroke:"rgba(36,18,74,.6)","stroke-width":1.5,"pointer-events":"none"}));
+        grp.append(el("path",{d:sd,fill:col,"fill-opacity":.16,stroke:col,"stroke-width":.6,"stroke-linejoin":"round","pointer-events":"none"}));
+        /* only the outline can be tapped, so things inside a box stay easy to grab */
+        if(hit)grp.append(el("path",{d:sd,fill:"none",stroke:"transparent","stroke-width":3.5,class:"hit"}));
+        g.append(grp);continue;
+      }
       let d="M"+p[0]+" "+p[1];for(let i=2;i<p.length;i+=2)d+="L"+p[i]+" "+p[i+1];
       const line=m.k==="dribble"?wavy(p[0],p[1],p[p.length-2],p[p.length-1]):d;
       const grp=el("g",{"data-id":m.id,class:"mark"+(selected===m.id?" sel":"")});
@@ -155,8 +174,8 @@
         grp.append(inner);g.append(grp);
         continue;
       }
-      if(hit)grp.append(el("circle",{r:4,fill:"transparent",class:"hit"}));
-      if(selected===it.id)grp.append(el("circle",{r:3.2,fill:"none",stroke:"#FFE27A","stroke-width":.5}));
+      if(hit)grp.append(el("circle",{r:it.k==="cone"?3:4,fill:"transparent",class:"hit"}));
+      if(selected===it.id)grp.append(el("circle",{r:it.k==="cone"?2.2:3.2,fill:"none",stroke:"#FFE27A","stroke-width":.5}));
       if(it.k==="a"||it.k==="b"){
         grp.append(el("circle",{r:2.3,fill:it.k==="a"?"#EF8A5F":"#FFF4EC",stroke:"#24124A","stroke-width":.35}));
         if(it.n!=null){const t=el("text",{"text-anchor":"middle","dominant-baseline":"central","font-size":2.4,"font-weight":700,fill:"#24124A",
@@ -165,7 +184,12 @@
         grp.append(el("circle",{r:1.3,fill:"#fff",stroke:"#1b1b1b","stroke-width":.3}));
         grp.append(el("circle",{r:.45,fill:"#1b1b1b"}));
       }else if(it.k==="cone"){
-        grp.append(el("path",{d:"M0 -1.7L1.5 1.2H-1.5Z",fill:"#F5B83D",stroke:"#7A4A00","stroke-width":.2}));
+        /* a traffic-style cone seen from the side (80% of the old triangle, Kyle 2026-12-18), always standing upright */
+        const c=el("g",{transform:turn?`rotate(${-turn})`:null});
+        c.append(el("rect",{x:-1.2,y:.55,width:2.4,height:.45,rx:.15,fill:"#E0600A",stroke:"#6B2C00","stroke-width":.14}));
+        c.append(el("path",{d:"M-.85 .6L-.22 -1.3Q0 -1.48 .22 -1.3L.85 .6Z",fill:"#FF7A1A",stroke:"#6B2C00","stroke-width":.14,"stroke-linejoin":"round"}));
+        c.append(el("path",{d:"M-.44 -.6H.44L.56 -.25H-.56Z",fill:"#FFF4EC"}));
+        grp.append(c);
       }else if(it.k==="goal"){
         grp.append(el("rect",{x:-GD/2,y:-GW/2,width:GD,height:GW,fill:`url(#${netId})`}));
         grp.append(el("path",{d:`M${GD/2} ${-GW/2}H${-GD/2}V${GW/2}H${GD/2}`,fill:"none",stroke:"#fff","stroke-width":.45,"stroke-linejoin":"round","stroke-linecap":"round"}));
@@ -173,6 +197,13 @@
       }
       g.append(grp);
     }
+  }
+  /* faint grid shown while Snap is on */
+  let snapOn=false;try{snapOn=localStorage.getItem("tl.boardSnap")==="1"}catch(_){}
+  const sn=v=>snapOn?Math.round(v/GRID)*GRID:v;
+  function gridLayer(w){
+    const d=[];for(let x=0;x<=w+.01;x+=GRID)d.push(`M${x} 0V${H}`);for(let y=0;y<=H+.01;y+=GRID)d.push(`M0 ${y}H${w}`);
+    return el("path",{d:d.join(""),stroke:"rgba(255,255,255,.16)","stroke-width":.08,fill:"none",class:"snap-grid","pointer-events":"none"});
   }
   /* Draw a whole board into an <svg>; returns the inner group that uses pitch coordinates. */
   function render(svgEl,b,{hit=false,selected=null,thumb=false}={}){
@@ -184,6 +215,7 @@
     const g=el("g",{transform:turn?`translate(${H} 0) rotate(90)`:null});
     svgEl.append(g);pitch(g,half,b.lines!==false);
     const content=el("g",{class:"content"});g.append(content);
+    if(hit&&snapOn)g.insertBefore(gridLayer(w),content);
     drawMarks(content,b.marks||[],{hit,selected});drawItems(content,b.items||[],{hit,selected,turn});
     return {world:g,layer:content,turn};
   }
@@ -341,8 +373,10 @@
     }
     if(tool==="move"){
       const it=id&&cur.items.find(i=>i.id===id);
+      const sh=id&&cur.marks.find(m=>m.id===id&&(m.k==="box"||m.k==="circle"));
       sel=id;
       if(it)drag={kind:"item",it,dx:it.x-p.x,dy:it.y-p.y,moved:false};
+      if(sh)drag={kind:"shape",m:sh,p0:p,orig:sh.pts.slice(),moved:false};
       draw();paintTools();return;
     }
     if(tool==="erase"){
@@ -352,7 +386,7 @@
     }
     if(["a","b","ball","cone","goal"].includes(tool)){
       remember();
-      const it={id:TL.newId().slice(0,8),k:tool,x:p.x,y:p.y};
+      const it={id:TL.newId().slice(0,8),k:tool,x:sn(p.x),y:sn(p.y)};
       if(tool==="a"||tool==="b")it.n=nextNum(tool);
       if(tool==="goal")it.r=cur.pitch==="half"||p.x<W/2?180:0;   // opening faces the nearest end goal (the half pitch has one, on the left)
       cur.items.push(it);sel=null;drag={kind:"item",it,dx:0,dy:0,moved:true,placed:true};changed();return;
@@ -360,10 +394,12 @@
     if(tool==="text"){
       /* tap an existing text to change it, or an empty spot to add one; the box opens when the finger lifts */
       const ex=id&&cur.items.find(i=>i.id===id&&i.k==="text");
-      drag={kind:"text",p,it:ex||null};return;
+      drag={kind:"text",p:{x:sn(p.x),y:sn(p.y)},it:ex||null};return;
     }
     /* pass, run, dribble, draw, line */
-    const m={id:TL.newId().slice(0,8),k:tool,pts:[p.x,p.y,p.x,p.y]};
+    const S=["line","box","circle"].includes(tool),x0=S?sn(p.x):p.x,y0=S?sn(p.y):p.y;
+    const m={id:TL.newId().slice(0,8),k:tool,pts:[x0,y0,x0,y0]};
+    if(tool==="box"||tool==="circle")m.c=shapeColor;
     drag={kind:"mark",m};cur.marks.push(m);draw();
   }
   function move(e){
@@ -371,7 +407,7 @@
     const p=pt(e);
     if(drag.kind==="item"){
       if(!drag.moved){remember();drag.moved=true}
-      drag.it.x=r1(p.x+drag.dx);drag.it.y=r1(p.y+drag.dy);
+      drag.it.x=r1(sn(p.x+drag.dx));drag.it.y=r1(sn(p.y+drag.dy));
       const g=layer.querySelector(`[data-id="${drag.it.id}"]`);if(g)g.setAttribute("transform",itemTf(drag.it));
     }else if(drag.kind==="mark"){
       const a=drag.m.pts;
@@ -379,11 +415,19 @@
         if(Math.hypot(p.x-lx,p.y-ly)>=.8&&a.length<600)a.push(p.x,p.y)}
       else if(drag.m.k==="line"){
         /* snap straight across or straight along the pitch when within about 6° */
-        let x=p.x,y=p.y;const dx=x-a[0],dy=y-a[1],ang=Math.abs(Math.atan2(dy,dx)*180/Math.PI);
+        let x=sn(p.x),y=sn(p.y);const dx=x-a[0],dy=y-a[1],ang=Math.abs(Math.atan2(dy,dx)*180/Math.PI);
         if(ang<6||ang>174)y=a[1];else if(Math.abs(ang-90)<6)x=a[0];
         a[2]=x;a[3]=y}
+      else if(drag.m.k==="circle"&&snapOn){
+        /* radius in whole grid steps, measured along the drag */
+        const r=Math.max(GRID,Math.round(Math.hypot(p.x-a[0],p.y-a[1])/GRID)*GRID);a[2]=r1(a[0]+r);a[3]=a[1]}
+      else if(drag.m.k==="box"){a[2]=sn(p.x);a[3]=sn(p.y)}
       else{a[2]=p.x;a[3]=p.y}
       draw();
+    }else if(drag.kind==="shape"){
+      if(!drag.moved){remember();drag.moved=true}
+      const dx=sn(p.x-drag.p0.x),dy=sn(p.y-drag.p0.y);
+      drag.m.pts=drag.orig.map((v,i)=>r1(v+(i%2?dy:dx)));draw();
     }else if(drag.kind==="resize"){
       /* keep the top-left corner where it is; the dragged corner sets the size (in the box's own upright frame) */
       if(!drag.moved){remember();drag.moved=true}
@@ -402,10 +446,11 @@
     if(!drag||!cur){drag=null;return}
     const d=drag;drag=null;
     if(d.kind==="text"){editText(d.it,d.p);return}
-    if((d.kind==="item"||d.kind==="resize")&&d.moved)changed();
+    if((d.kind==="item"||d.kind==="resize"||d.kind==="shape")&&d.moved)changed();
     if(d.kind==="mark"){
       const a=d.m.pts,len=Math.hypot(a[a.length-2]-a[0],a[a.length-1]-a[1]);
-      if(d.m.k==="draw"?a.length<6:len<2){cur.marks=cur.marks.filter(m=>m!==d.m);draw();return}
+      const tiny=d.m.k==="box"?Math.abs(a[2]-a[0])<1.5||Math.abs(a[3]-a[1])<1.5:d.m.k==="draw"?a.length<6:len<(d.m.k==="circle"?1.5:2);
+      if(tiny){cur.marks=cur.marks.filter(m=>m!==d.m);draw();return}
       if(d.m.k==="draw"&&a.length===4)a.splice(2,0,a[0],a[1]);
       cur.marks=cur.marks.filter(m=>m!==d.m);remember();cur.marks.push(d.m);changed();
     }
@@ -473,7 +518,9 @@
     setTimeout(()=>{input.focus();if(it)input.select()},50);
   }
 
-  let toolBtns={},undoBtn=null,redoBtn=null,delSelBtn=null,turnBtn=null,linesBtn=null,editBtn=null;
+  let toolBtns={},undoBtn=null,redoBtn=null,delSelBtn=null,turnBtn=null,linesBtn=null,editBtn=null,snapBtn=null,colorBar=null;
+  let shapeColor="orange";try{shapeColor=localStorage.getItem("tl.boardColor")||"orange"}catch(_){}
+  const selShape=()=>sel&&cur&&cur.marks.find(m=>m.id===sel&&(m.k==="box"||m.k==="circle"));
   function paintTools(){
     Object.entries(toolBtns).forEach(([k,b])=>b.setAttribute("aria-pressed",k===tool?"true":"false"));
     if(undoBtn)undoBtn.classList.toggle("dim",!history.length);
@@ -482,6 +529,9 @@
     if(turnBtn)turnBtn.hidden=!(tool==="move"&&sel&&cur.items.some(i=>i.id===sel&&i.k==="goal"));
     if(editBtn)editBtn.hidden=!(tool==="move"&&sel&&cur.items.some(i=>i.id===sel&&i.k==="text"));
     if(linesBtn)linesBtn.setAttribute("aria-pressed",cur&&cur.lines===false?"false":"true");
+    if(snapBtn){snapBtn.setAttribute("aria-pressed",snapOn?"true":"false");snapBtn.querySelector("span").textContent=snapOn?"Unsnap":"Snap"}
+    if(colorBar){const shp=tool==="move"&&selShape(),show=tool==="box"||tool==="circle"||!!shp,now=shp?(shp.c||"orange"):shapeColor;
+      colorBar.hidden=!show;colorBar.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.color===now?"true":"false"))}
     if(svg)svg.dataset.tool=tool;
   }
 
@@ -515,12 +565,24 @@
     editBtn=h("button",{type:"button",class:"tool",id:"boardEditText",hidden:true,"aria-label":"Change the text",onclick:()=>{
       const t=cur.items.find(i=>i.id===sel&&i.k==="text");if(t)editText(t)}},
       icon('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>'),h("span",{text:"Edit"}));
+    /* Box and circle colors: picks the color for new ones, or changes a selected one. Floats over the pitch's
+       bottom-left corner (the zoom buttons are bottom-right) while Box or Circle is picked or a box/circle is selected. */
+    colorBar=h("div",{class:"tool-colors",id:"boardColors",role:"group","aria-label":"Box and circle color",hidden:true},
+      SHAPE_COLORS.map(([k,label,hex])=>h("button",{type:"button",class:"swatch","data-color":k,"aria-label":label,title:label,style:`--sw:${hex}`,onclick:()=>{
+        const shp=tool==="move"&&selShape();
+        if(shp){if((shp.c||"orange")!==k){remember();shp.c=k;changed()}return}
+        shapeColor=k;try{localStorage.setItem("tl.boardColor",k)}catch(_){}paintTools()}})));
+    /* Snap to grid on/off (this device) */
+    snapBtn=h("button",{type:"button",class:"tool",id:"boardSnap","aria-label":"Snap to grid",onclick:()=>{
+      snapOn=!snapOn;try{localStorage.setItem("tl.boardSnap",snapOn?"1":"0")}catch(_){}draw();paintTools();
+      TL.toast(snapOn?"Snap on: things you place line up on the grid.":"Snap off: things go exactly where you put them.",{ms:1800})}},
+      icon('<path d="M4 4h16v16H4z"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16" stroke-width="1"/><circle cx="14.7" cy="9.3" r="2" fill="currentColor"/>'),h("span",{text:"Snap"}));
     /* Field markings on/off (touchlines and goal lines always stay) */
     linesBtn=h("button",{type:"button",class:"tool tool-toggle",id:"boardLines","aria-label":"Field lines (touchlines, goal lines and goals always show)",onclick:()=>{
       remember();if(cur.lines===false)delete cur.lines;else cur.lines=false;changed()}},
       icon('<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/><circle cx="12" cy="12" r="3"/><path d="M3 9h3v6H3M21 9h-3v6h3"/>'),h("span",{text:"Lines"}));
     tools.prepend(h("button",{type:"button",class:"tool big-only",id:"bigClose","aria-label":"Close big screen",onclick:()=>setBig(false)},icon(ICONS.close),h("span",{text:"Close"})),
-      undoBtn,redoBtn,linesBtn,h("span",{class:"tool-gap","aria-hidden":"true"}));
+      undoBtn,redoBtn,linesBtn,snapBtn,h("span",{class:"tool-gap","aria-hidden":"true"}));
     tools.append(turnBtn,editBtn,delSelBtn);
     reorderable(tools);
     svg=document.createElementNS(NS,"svg");svg.setAttribute("class","pitch");svg.setAttribute("id","boardSvg");
@@ -545,7 +607,7 @@
         h("button",{type:"button",class:"ghost",id:"boardOpts","aria-label":"Board options",onclick:options},icon('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),h("span",{class:"lbl",text:"Options"})),
         h("button",{type:"button",class:"ghost",id:"boardBig","aria-label":"Big screen",onclick:()=>setBig(true)},icon('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),h("span",{class:"lbl",text:"Big Screen"})),
         h("button",{type:"button",class:"ghost danger",id:"boardDelete","aria-label":"Delete board",onclick:del},icon(ICONS.trash),h("span",{class:"lbl",text:"Delete"}))),
-      h("div",{class:"board-stage",id:"boardStage"},tools,h("div",{class:"pitch-wrap",id:"pitchWrap"},svg,zoomCtl)));
+      h("div",{class:"board-stage",id:"boardStage"},tools,h("div",{class:"pitch-wrap",id:"pitchWrap"},svg,colorBar,zoomCtl)));
     setBig(big,true);paintTools();
   }
 

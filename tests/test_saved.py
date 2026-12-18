@@ -41,12 +41,13 @@ with sync_playwright() as p:
 
     # Load Into Plan as a new practice on a chosen date.
     pg.click("#savedList .load-btn")
-    pg.fill("#loadDate", "2026-12-12"); pg.click("#loadNew")
+    soon = pg.evaluate("(()=>{const d=new Date();d.setDate(d.getDate()+3);return d.toISOString().slice(0,10)})()")   # always upcoming
+    pg.fill("#loadDate", soon); pg.click("#loadNew")
     pg.wait_for_function("location.hash.startsWith('#plan/')"); pg.wait_for_selector("#planBlocks .block")
-    check("new practice made from it", ids(pg) == ["Test Drill A", "Test Drill B"] and pg.input_value("#pDate") == "2026-12-12"
+    check("new practice made from it", ids(pg) == ["Test Drill A", "Test Drill B"] and pg.input_value("#pDate") == soon
           and pg.input_value("[aria-label='Length in minutes']") == "45" and pg.input_value("#pTheme") == "Test Saved One")
     wait_save(pg)
-    p1 = pg.evaluate("TL.data.practices.find(p=>p.date==='2026-12-12')")
+    p1 = pg.evaluate(f"TL.data.practices.find(p=>p.date==='{soon}')")
     check("practice remembers where it came from; blocks are copies", p1["from"]["kind"] == "template"
           and p1["blocks"][0]["id"] != t["blocks"][0]["id"] and p1["season"])
     # Tweak the practice: the saved one is unchanged.

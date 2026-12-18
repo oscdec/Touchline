@@ -574,3 +574,8 @@ body.running{overflow:hidden}
 body.board-big .tool-toggle[aria-pressed="true"]{background:rgba(255,255,255,.92);color:#24124A}
 /* Library: line between "To Be Completed" items and the rest */
 .lib-divider{grid-column:1/-1;list-style:none;height:0;border-top:2px solid var(--accent-ink);margin:6px 0;opacity:.55;padding:0;background:none;box-shadow:none;min-height:0}
+/* Board: box and circle colors, floating over the pitch's bottom-left corner */
+.tool-colors{position:absolute;left:8px;bottom:8px;z-index:2;display:flex;gap:4px;padding:4px;border-radius:26px;background:rgba(255,255,255,.88);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.tool-colors[hidden]{display:none}
+.swatch{width:44px;height:44px;border-radius:50%;border:3px solid #fff;background:var(--sw);box-shadow:0 0 0 1px rgba(36,18,74,.25);cursor:pointer;padding:0}
+.swatch[aria-pressed="true"]{box-shadow:0 0 0 3px #24124A}
