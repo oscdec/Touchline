@@ -151,6 +151,8 @@ with sync_playwright() as p:
     s = cur(pg)
     check("dribble saved as its own kind", [m["k"] for m in s["marks"]] == ["dribble"] and abs(s["marks"][0]["pts"][2] - 60) < 1)
     check("dribble drawn wavy", pg.evaluate("document.querySelector('#boardSvg .mark path:last-child').getAttribute('d').split('L').length") > 20)
+    check("dribble is light blue, arrowhead too", pg.evaluate("document.querySelector('#boardSvg .mark path:last-child').getAttribute('stroke')") == "#A8D8FF"
+          and pg.evaluate("document.querySelector('#boardSvg marker[id^=ah-dribble] path').getAttribute('fill')") == "#A8D8FF")
     pg.click("#boardBig"); pg.wait_for_timeout(250)
     big = pg.evaluate("(()=>{const r=document.getElementById('pitchWrap').getBoundingClientRect();return [r.width,r.height]})()")
     check("Big Screen: pitch fills nearly the whole screen", big[0] * big[1] > 0.8 * 1180 * 820 and pg.is_visible("#bigClose"))

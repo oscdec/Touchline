@@ -2,7 +2,7 @@
 
 Started 2026-11-30 at Kyle's request: build all four tabs, in order **Library, Plan, Notes, Board**, shipping each one live as soon as it works. A scheduled cloud session restarts the work at 1:45 AM on 2026-12-01 if credits ran out. This file is the source of truth for what's done; the claude.ai plan doc (`claude/touchline-app-plan.md`, Soccer Coaching project) mirrors it.
 
-**In progress:** No. All four tabs, rounds 2–19 and the 4:11 PM and 9:37 PM bug fixes done; last updated 2026-12-18 15:20 EST.
+**In progress:** No. All four tabs, rounds 2–20 and the 4:11 PM and 9:37 PM bug fixes done; last updated 2026-12-18 15:29 EST.
 
 ## Round 2 (asked 2026-12-01, just after midnight)
 Kyle's request, in short: a **calendar** of past practices (tap one to see what we did); an **Insights** area like Resonant Golf's, showing what we've worked on over different time frames, by his tags and by four categories (**Physical, Technical, Tactical, Psychological** (Psychological was "Mental" until 2026-12-02); items can have several); a **season** field (e.g. Fall 26, Summer 27, Winter 29) at the top of the practice page that he changes through the year, so things can be filtered by season; **saved whole practices in the Library** that load straight into Plan, or get tweaked and then loaded; **Save To Library** after each practice; and **load any past practice** into Plan. Same ground rules: no content, pick defaults and list them, don't ask questions.
@@ -96,6 +96,10 @@ Kyle: anything in the Library with a "To Be Completed" tag goes at the top of th
 ## Round 19 (asked 2026-12-18, 3:09 PM)
 Kyle: cones 20% smaller and looking like a cone; draw boxes and circles in orange, yellow, blue, red, green (in that order; the green different from the grass); a "Snap / Unsnap" toggle for things put on the field.
 - [x] 19a. New cone, Box and Circle with five colors, Snap / Unsnap (live in touchline-v35; tests: `tests/test_board.py`)
+
+## Round 20 (asked 2026-12-18, 3:27 PM)
+Kyle: make the dribble arrow light blue, like the pink of the run arrow.
+- [x] 20a. Dribble arrow light blue #A8D8FF, arrowhead too (live in touchline-v36)
 
 ## Ground rules from Kyle
 - **No content.** Do not add any drills, exercises, practice games, sample practices, sample notes or other example content. Build only the app pages; every tab starts empty with clear ways for Kyle to add his own.
@@ -320,4 +324,7 @@ Kyle: cones 20% smaller and looking like a cone; draw boxes and circles in orang
 - **Colors:** Orange, Yellow, Blue, Red, Green, in that order, as round buttons that float over the pitch's bottom-left corner while Box or Circle is picked (the zoom buttons stay bottom-right). The green is a bright lime (#B6FF3B) so it stands out on the grass. The last color picked is kept on this device; it starts at orange.
 - Only a box's or circle's **outline** can be tapped, so players and cones inside stay easy to grab. With **Move**, tap the outline to pick it: the colors show to change it, Remove deletes it, and dragging the outline moves it. Erase removes it by its outline. Undo covers all of this.
 - **Snap / Unsnap** (beside Lines): when on, the button says **Unsnap** and is highlighted, a faint grid shows on the field, and things you put on the field line up on it: players, ball, cones, goals and text (placing and dragging), box corners, circle middles and sizes, straight lines, and moving a box or circle. Arrows and freehand drawing aren't snapped. The grid is 2 units (the full pitch is 100 × 64, so 50 × 32 squares). Off by default; the choice is kept on this device (localStorage `tl.boardSnap`).
+
+### Round 20: dribble arrow color
+- Arrows: **Pass** white (solid), **Run** pink #F7B6D2 (dashed), **Dribble** light blue #A8D8FF (wavy), each with a matching arrowhead. Existing dribble arrows change color too. The light blue is paler than the Box/Circle blue, so the two don't get mixed up.
 

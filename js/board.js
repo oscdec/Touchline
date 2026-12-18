@@ -80,7 +80,8 @@
     if(half){g.append(el("path",{d:`M${w} ${H/2-8}A8 8 0 0 0 ${w} ${H/2+8}`,...L}));g.append(el("circle",{cx:w,cy:H/2,r:.45,fill:"#fff"}))}
     else{g.append(el("path",{d:`M${W/2} 0V${H}`,...L}));g.append(el("circle",{cx:W/2,cy:H/2,r:8,...L}));g.append(el("circle",{cx:W/2,cy:H/2,r:.45,fill:"#fff"}));end(W,-1)}
   }
-  const COLORS={pass:"#FFFFFF",run:"#F7B6D2",dribble:"#FFFFFF",draw:"#FFE27A",line:"#FFFFFF"};
+  /* Run pink and dribble light blue (Kyle, 2026-12-18) so the three arrows tell apart at a glance; the arrowheads use the same colors. */
+  const COLORS={pass:"#FFFFFF",run:"#F7B6D2",dribble:"#A8D8FF",draw:"#FFE27A",line:"#FFFFFF"};
   const NO_HEAD={draw:1,line:1};
   /* Box and circle colors, in Kyle's order (2026-12-18). The green is a bright lime so it stands out on the grass. */
   const SHAPE_COLORS=[["orange","Orange","#FF8A1F"],["yellow","Yellow","#FFE135"],["blue","Blue","#4DA3FF"],["red","Red","#FF3B30"],["green","Green","#B6FF3B"]];
